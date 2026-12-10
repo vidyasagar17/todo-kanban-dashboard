@@ -210,21 +210,20 @@ function Dashboard({ store, user }) {
         readOnly={!isMine}
       />
 
-      {isMine && (
-        <UpcomingSection
-          tasks={upcomingTasks}
-          board={activeBoard}
-          onPlanNext={() =>
-            setModal({
-              defaultRoutine: false,
-              defaultDueDate: nextPeriodDueDateFor(activeBoard),
-            })
-          }
-          onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
-          onEdit={(task) => setModal({ task })}
-          onDelete={requestDelete}
-        />
-      )}
+      <UpcomingSection
+        tasks={upcomingTasks}
+        board={activeBoard}
+        onPlanNext={() =>
+          setModal({
+            defaultRoutine: false,
+            defaultDueDate: nextPeriodDueDateFor(activeBoard),
+          })
+        }
+        onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
+        onEdit={(task) => setModal({ task })}
+        onDelete={requestDelete}
+        readOnly={!isMine}
+      />
 
       <DayLog
         members={members}

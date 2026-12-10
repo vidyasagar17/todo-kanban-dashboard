@@ -9,6 +9,7 @@ export default function UpcomingSection({
   onMoveToCurrent,
   onEdit,
   onDelete,
+  readOnly,
 }) {
   const nextLabel = board === 'daily' ? 'Schedule for tomorrow' : 'Plan for next week';
   const moveLabel = board === 'daily' ? 'Move to today' : 'Move to this week';
@@ -24,14 +25,17 @@ export default function UpcomingSection({
             Scheduled for later — excluded from {board === 'daily' ? "today's" : "this week's"} stats
           </span>
         </div>
-        <button type="button" className="btn-ghost btn-sm" onClick={onPlanNext}>
-          + {nextLabel}
-        </button>
+        {!readOnly && (
+          <button type="button" className="btn-ghost btn-sm" onClick={onPlanNext}>
+            + {nextLabel}
+          </button>
+        )}
       </div>
 
       {tasks.length === 0 ? (
         <p className="upcoming-empty">
-          No upcoming tasks scheduled. Use “+ {nextLabel}” to queue tasks ahead of time.
+          No upcoming tasks scheduled.
+          {!readOnly && ` Use “+ ${nextLabel}” to queue tasks ahead of time.`}
         </p>
       ) : (
         <div className="upcoming-grid">
@@ -47,33 +51,35 @@ export default function UpcomingSection({
                   <span className="upcoming-date-chip">{whenLabel}</span>
                 </div>
                 <h3 className="task-title">{task.title}</h3>
-                <div className="upcoming-card-actions">
-                  <button
-                    type="button"
-                    className="btn-inline"
-                    onClick={() => onMoveToCurrent(task.id)}
-                  >
-                    {moveLabel}
-                  </button>
-                  <div className="upcoming-icon-actions">
+                {!readOnly && (
+                  <div className="upcoming-card-actions">
                     <button
                       type="button"
-                      className="icon-btn"
-                      title="Edit"
-                      onClick={() => onEdit(task)}
+                      className="btn-inline"
+                      onClick={() => onMoveToCurrent(task.id)}
                     >
-                      ✎
+                      {moveLabel}
                     </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      title="Delete"
-                      onClick={() => onDelete(task.id)}
-                    >
-                      ✕
-                    </button>
+                    <div className="upcoming-icon-actions">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Edit"
+                        onClick={() => onEdit(task)}
+                      >
+                        ✎
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Delete"
+                        onClick={() => onDelete(task.id)}
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </article>
             );
           })}
