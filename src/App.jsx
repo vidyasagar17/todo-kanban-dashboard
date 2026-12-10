@@ -1,50 +1,93 @@
-import { useEffect, useMemo, useState } from 'react';
-import { loadTasks, saveTasks, createTask, applyRollover } from './storage.js';
+import { useEffect, useState } from 'react';
+import { createTask, currentTasksFor } from './storage.js';
+import { useSharedData } from './useSharedData.js';
 import { dueDateFor, nextPeriodDueDateFor } from './dates.js';
 import Board from './components/Board.jsx';
 import StatsPanel from './components/StatsPanel.jsx';
 import TaskModal from './components/TaskModal.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import UpcomingSection from './components/UpcomingSection.jsx';
+import BuddyBar from './components/BuddyBar.jsx';
+import DayLog from './components/DayLog.jsx';
 
 const BOARDS = [
   { id: 'daily', label: 'Day-to-day', statsLabel: 'today' },
   { id: 'weekly', label: 'Weekly', statsLabel: 'this week' },
 ];
 
-export default function App() {
-  const [tasks, setTasks] = useState(() => applyRollover(loadTasks()));
+export default function App({ store }) {
+  const [user, setUser] = useState(undefined); // undefined = still checking
+  const [signInError, setSignInError] = useState(null);
+
+  useEffect(() => store.onUser(setUser), [store]);
+
+  if (user === undefined) return <p className="app-message">Loading…</p>;
+
+  if (!user) {
+    return (
+      <div className="app-message">
+        <h1>Study Buddy Dashboard</h1>
+        <p>Sign in to see your tasks and your buddy’s progress.</p>
+        <button
+          className="btn-primary"
+          onClick={() => store.signIn().catch((e) => setSignInError(e.message))}
+        >
+          Sign in with Google
+        </button>
+        {signInError && <p className="app-error">{signInError}</p>}
+      </div>
+    );
+  }
+
+  // Keyed by user so view state resets when the account changes.
+  return <Dashboard key={user.uid} store={store} user={user} />;
+}
+
+function Dashboard({ store, user }) {
+  const data = useSharedData(store, user);
   const [activeBoard, setActiveBoard] = useState('daily');
+  const [viewingUid, setViewingUid] = useState(user.uid);
   const [modal, setModal] = useState(null); // null | { task? }
   const [confirmDelete, setConfirmDelete] = useState(null); // task | null
 
-  useEffect(() => {
-    saveTasks(tasks);
-  }, [tasks]);
+  if (data.error) {
+    return (
+      <div className="app-message">
+        <h1>Couldn’t load the dashboard</h1>
+        <p className="app-error">
+          {data.error.code === 'permission-denied'
+            ? 'This Google account isn’t on the study buddy list in the Firestore rules.'
+            : data.error.message}
+        </p>
+        {store.signOut && (
+          <button className="btn-ghost" onClick={store.signOut}>
+            Sign out
+          </button>
+        )}
+      </div>
+    );
+  }
+  if (!data.ready) return <p className="app-message">Loading…</p>;
 
-  // Catch day/week boundaries while the app stays open; applyRollover
-  // returns the same reference when nothing changed, so React bails out.
-  useEffect(() => {
-    const id = setInterval(() => setTasks((prev) => applyRollover(prev)), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const tasks = data.members.find((m) => m.uid === user.uid).tasks;
+  const setTasks = data.updateTasks;
+
+  // The demo lists both people even before the second one has a board.
+  const members =
+    store.mode === 'demo'
+      ? store.users
+          .map((u) => data.members.find((m) => m.uid === u.uid) ?? { ...u, tasks: [] })
+          .sort((a, b) => (a.uid === user.uid ? -1 : b.uid === user.uid ? 1 : 0))
+      : data.members;
+  const shown =
+    members.find((m) => m.uid === viewingUid) ?? members.find((m) => m.uid === user.uid);
+  const isMine = shown.uid === user.uid;
 
   const periodCutoff = dueDateFor(activeBoard, new Date());
-
-  const { currentTasks, upcomingTasks } = useMemo(() => {
-    const active = [];
-    const upcoming = [];
-    for (const t of tasks) {
-      if (t.board !== activeBoard) continue;
-      if (t.routine || t.dueDate <= periodCutoff) {
-        active.push(t);
-      } else {
-        upcoming.push(t);
-      }
-    }
-    upcoming.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-    return { currentTasks: active, upcomingTasks: upcoming };
-  }, [tasks, activeBoard, periodCutoff]);
+  const currentTasks = currentTasksFor(shown.tasks, activeBoard);
+  const upcomingTasks = shown.tasks
+    .filter((t) => t.board === activeBoard && !currentTasks.includes(t))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
   function patchTask(id, patch) {
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
@@ -99,7 +142,7 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <div>
-          <h1>Task Dashboard</h1>
+          <h1>{store.mode === 'solo' ? 'Task Dashboard' : 'Study Buddy Dashboard'}</h1>
           <p className="app-date">
             {new Date().toLocaleDateString('en-US', {
               weekday: 'long',
@@ -122,11 +165,39 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button className="btn-primary" onClick={() => setModal({})}>
-            + New Task
-          </button>
+          {isMine && (
+            <button className="btn-primary" onClick={() => setModal({})}>
+              + New Task
+            </button>
+          )}
+          {store.mode === 'demo' && (
+            <button
+              className="btn-ghost"
+              onClick={() => store.switchUser(user.uid === 'me' ? 'buddy' : 'me')}
+            >
+              Demo: switch to {user.uid === 'me' ? 'Buddy' : 'Me'}
+            </button>
+          )}
+          {store.signOut && (
+            <button className="btn-ghost" onClick={store.signOut}>
+              Sign out
+            </button>
+          )}
         </div>
       </header>
+
+      {store.mode !== 'solo' && (
+        <BuddyBar
+          members={members}
+          myUid={user.uid}
+          viewingUid={shown.uid}
+          onView={setViewingUid}
+        />
+      )}
+
+      {!isMine && (
+        <p className="viewing-note">You’re viewing {shown.name}’s board (read-only).</p>
+      )}
 
       <StatsPanel tasks={currentTasks} periodLabel={board.statsLabel} />
 
@@ -136,20 +207,32 @@ export default function App() {
         onEdit={(task) => setModal({ task })}
         onDelete={requestDelete}
         onProgress={setProgress}
+        readOnly={!isMine}
       />
 
-      <UpcomingSection
-        tasks={upcomingTasks}
-        board={activeBoard}
-        onPlanNext={() =>
-          setModal({
-            defaultRoutine: false,
-            defaultDueDate: nextPeriodDueDateFor(activeBoard),
-          })
-        }
-        onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
-        onEdit={(task) => setModal({ task })}
-        onDelete={requestDelete}
+      {isMine && (
+        <UpcomingSection
+          tasks={upcomingTasks}
+          board={activeBoard}
+          onPlanNext={() =>
+            setModal({
+              defaultRoutine: false,
+              defaultDueDate: nextPeriodDueDateFor(activeBoard),
+            })
+          }
+          onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
+          onEdit={(task) => setModal({ task })}
+          onDelete={requestDelete}
+        />
+      )}
+
+      <DayLog
+        members={members}
+        myUid={user.uid}
+        days={data.days}
+        comments={data.comments}
+        onComment={data.addComment}
+        onDeleteComment={data.deleteComment}
       />
 
       {modal && (

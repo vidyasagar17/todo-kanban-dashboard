@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only these Google accounts can read or write anything.
+    // Replace with your two emails in the Firebase console.
+    function isBuddy() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['you@example.com', 'friend@example.com'];
+    }
+
+    // Both can see each board; only the owner can change it.
+    match /boards/{uid} {
+      allow read: if isBuddy();
+      allow write: if isBuddy() && request.auth.uid == uid
+        && request.resource.data.uid == uid;
+    }
+
+    match /days/{dayId} {
+      allow read: if isBuddy();
+      allow create, update: if isBuddy()
+        && request.resource.data.uid == request.auth.uid
+        && dayId == request.auth.uid + '_' + request.resource.data.date;
+    }
+
+    match /comments/{commentId} {
+      allow read: if isBuddy();
+      allow create: if isBuddy()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 500;
+      allow delete: if isBuddy() && resource.data.authorUid == request.auth.uid;
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import TaskCard from './TaskCard.jsx';
 
-export default function Column({ status, label, tasks, onMove, onEdit, onDelete, onProgress }) {
+export default function Column({ status, label, tasks, onMove, onEdit, onDelete, onProgress, readOnly }) {
   const [isOver, setIsOver] = useState(false);
   // dragenter/dragleave also fire for children; track depth so the
   // highlight only clears when the pointer truly leaves the column.
@@ -32,10 +32,10 @@ export default function Column({ status, label, tasks, onMove, onEdit, onDelete,
   return (
     <section
       className={`column column-${status} ${isOver ? 'drag-over' : ''}`}
-      onDragOver={(e) => e.preventDefault()}
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      onDragOver={readOnly ? undefined : (e) => e.preventDefault()}
+      onDragEnter={readOnly ? undefined : handleDragEnter}
+      onDragLeave={readOnly ? undefined : handleDragLeave}
+      onDrop={readOnly ? undefined : handleDrop}
     >
       <header className="column-header">
         <span className="column-dot" />
@@ -43,7 +43,7 @@ export default function Column({ status, label, tasks, onMove, onEdit, onDelete,
         <span className="column-count">{tasks.length}</span>
       </header>
       <div className="column-body">
-        {tasks.length === 0 && <p className="column-empty">Drop tasks here</p>}
+        {tasks.length === 0 && <p className="column-empty">{readOnly ? 'No tasks' : 'Drop tasks here'}</p>}
         {tasks.map((task) => (
           <TaskCard
             key={task.id}
@@ -51,6 +51,7 @@ export default function Column({ status, label, tasks, onMove, onEdit, onDelete,
             onEdit={onEdit}
             onDelete={onDelete}
             onProgress={onProgress}
+            readOnly={readOnly}
           />
         ))}
       </div>

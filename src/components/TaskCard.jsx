@@ -3,7 +3,7 @@ import { formatShortDate, todayLocalISO, tomorrowLocalISO } from '../dates.js';
 
 const PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
 
-export default function TaskCard({ task, onEdit, onDelete, onProgress }) {
+export default function TaskCard({ task, onEdit, onDelete, onProgress, readOnly }) {
   // While the pointer is on the slider, disable card dragging so moving
   // the slider thumb doesn't start an HTML5 drag of the whole card.
   const [dragBlocked, setDragBlocked] = useState(false);
@@ -30,8 +30,9 @@ export default function TaskCard({ task, onEdit, onDelete, onProgress }) {
         `priority-${task.priority}`,
         task.status === 'completed' ? 'is-completed' : '',
         dragging ? 'is-dragging' : '',
+        readOnly ? 'is-readonly' : '',
       ].join(' ')}
-      draggable={!dragBlocked}
+      draggable={!readOnly && !dragBlocked}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', task.id);
         e.dataTransfer.effectAllowed = 'move';
@@ -43,14 +44,16 @@ export default function TaskCard({ task, onEdit, onDelete, onProgress }) {
         <span className={`priority-badge priority-${task.priority}`}>
           {PRIORITY_LABELS[task.priority]}
         </span>
-        <div className="task-actions">
-          <button className="icon-btn" title="Edit" onClick={() => onEdit(task)}>
-            ✎
-          </button>
-          <button className="icon-btn" title="Delete" onClick={() => onDelete(task.id)}>
-            ✕
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="task-actions">
+            <button className="icon-btn" title="Edit" onClick={() => onEdit(task)}>
+              ✎
+            </button>
+            <button className="icon-btn" title="Delete" onClick={() => onDelete(task.id)}>
+              ✕
+            </button>
+          </div>
+        )}
       </div>
 
       <h3 className="task-title">{task.title}</h3>
@@ -69,6 +72,7 @@ export default function TaskCard({ task, onEdit, onDelete, onProgress }) {
           step="5"
           value={task.progress}
           aria-label="Task progress"
+          disabled={readOnly}
           style={{ '--fill': `${task.progress}%` }}
           onChange={(e) => onProgress(task.id, Number(e.target.value))}
           onPointerDown={() => setDragBlocked(true)}

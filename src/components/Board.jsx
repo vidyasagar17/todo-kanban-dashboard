@@ -6,7 +6,7 @@ const COLUMNS = [
   { status: 'completed', label: 'Completed' },
 ];
 
-export default function Board({ tasks, onMove, onEdit, onDelete, onProgress }) {
+export default function Board({ tasks, onMove, onEdit, onDelete, onProgress, readOnly }) {
   return (
     <div className="board">
       {COLUMNS.map((col) => (
@@ -19,6 +19,7 @@ export default function Board({ tasks, onMove, onEdit, onDelete, onProgress }) {
           onEdit={onEdit}
           onDelete={onDelete}
           onProgress={onProgress}
+          readOnly={readOnly}
         />
       ))}
     </div>

@@ -1,7 +1,7 @@
 # Todo Kanban Dashboard
 
-Personal productivity dashboard: two kanban boards (Daily and Weekly) with per-task
-progress tracking and completion infographics.
+Study buddy productivity dashboard: each person has Daily and Weekly kanban boards;
+both can see each other's progress and comment on each day.
 
 ## Commands
 
@@ -16,24 +16,31 @@ progress tracking and completion infographics.
 - Plain CSS in `src/styles.css` — no CSS framework
 - Native HTML5 drag-and-drop — no DnD library
 - Infographics hand-built with SVG/CSS — no chart library
-- Persistence: browser localStorage (key `kanban.tasks.v1`)
+- Persistence: Firebase (Google auth + Firestore) when `src/firebaseConfig.js` is
+  filled in; otherwise localStorage. `?demo` simulates two users locally. See SETUP.md.
 
 ## Architecture
 
 - `src/main.jsx` — entry point
-- `src/App.jsx` — owns the task list and active tab (Daily/Weekly), wires persistence
-- `src/storage.js` — load/save tasks to localStorage + day/week rollover
+- `src/App.jsx` — sign-in gate and dashboard layout
+- `src/useSharedData.js` — subscribes to boards/days/comments; rollover and daily history
+- `src/store/` — `firebaseStore.js` and `localStore.js`, same interface
+- `src/storage.js` — pure task helpers + day/week rollover
 - `src/dates.js` — local-date helpers and automatic due-date rule
 - `src/components/Board.jsx` — kanban board for one tab (filters tasks by `board`)
 - `src/components/Column.jsx` — one status column, drag-over/drop target
 - `src/components/TaskCard.jsx` — title, priority badge, due label, progress slider, edit/delete
 - `src/components/TaskModal.jsx` — add/edit form (title, priority, routine/one-off type)
 - `src/components/ConfirmDialog.jsx` — styled delete confirmation (no native confirm())
+- `src/components/BuddyBar.jsx` — each person's today/week progress; picks whose board to view
+- `src/components/DayLog.jsx` — last 7 days per person with comment threads
 - `src/components/StatsPanel.jsx` — infographics: completion ring, average progress, per-column counts
 
 ## Data model
 
-Single flat array of tasks in localStorage:
+Firestore: `boards/{uid}` `{uid, name, tasks, meta}`, `days/{uid_date}` (daily
+snapshot), `comments/{id}` `{boardUid, date, authorUid, authorName, text, createdAt}`.
+Access rules are in `firestore.rules`. Each task:
 
 ```js
 {
@@ -55,7 +62,7 @@ Single flat array of tasks in localStorage:
   for weekly ones): routine tasks return to To-do with progress 0;
   completed one-off tasks are removed from the board; unfinished one-offs
   carry over. `applyRollover` in storage.js handles this, runs on load and
-  once a minute, and tracks the last-seen day/week under `kanban.meta.v1`.
+  once a minute, and tracks the last-seen day/week in the board's `meta`.
   Deleting a task is how it leaves the board immediately.
 - Due dates are automatic and always the current period: daily → today,
   weekly → the Sunday ending this week (week runs Mon–Sun). There is no
@@ -70,5 +77,5 @@ Single flat array of tasks in localStorage:
 ## Conventions
 
 - Functional components with hooks only.
-- All state lives in `App`; passed down via props (no context/state library at this size).
+- Shared data comes from `useSharedData`; passed down via props (no context/state library at this size).
 - CSS classes are kebab-case, prefixed by component (e.g. `.task-card`, `.stats-panel`).
