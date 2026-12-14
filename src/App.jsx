@@ -9,11 +9,15 @@ import ConfirmDialog from './components/ConfirmDialog.jsx';
 import UpcomingSection from './components/UpcomingSection.jsx';
 import BuddyBar from './components/BuddyBar.jsx';
 import DayLog from './components/DayLog.jsx';
+import InsightsPanel from './components/InsightsPanel.jsx';
+import StreakBadge from './components/StreakBadge.jsx';
 
 const BOARDS = [
   { id: 'daily', label: 'Day-to-day', statsLabel: 'today' },
   { id: 'weekly', label: 'Weekly', statsLabel: 'this week' },
 ];
+const NO_STREAK = { current: 0, best: 0, todayDone: false, atRisk: false };
+const TABS = [...BOARDS, { id: 'insights', label: 'Insights' }];
 
 export default function App({ store }) {
   const [user, setUser] = useState(undefined); // undefined = still checking
@@ -45,7 +49,7 @@ export default function App({ store }) {
 
 function Dashboard({ store, user }) {
   const data = useSharedData(store, user);
-  const [activeBoard, setActiveBoard] = useState('daily');
+  const [view, setView] = useState('daily'); // 'daily' | 'weekly' | 'insights'
   const [viewingUid, setViewingUid] = useState(user.uid);
   const [modal, setModal] = useState(null); // null | { task? }
   const [confirmDelete, setConfirmDelete] = useState(null); // task | null
@@ -69,14 +73,16 @@ function Dashboard({ store, user }) {
   }
   if (!data.ready) return <p className="app-message">Loading…</p>;
 
-  const tasks = data.members.find((m) => m.uid === user.uid).tasks;
+  const activeBoard = view === 'insights' ? 'daily' : view;
+  const me = data.members.find((m) => m.uid === user.uid);
+  const tasks = me.tasks;
   const setTasks = data.updateTasks;
 
   // The demo lists both people even before the second one has a board.
   const members =
     store.mode === 'demo'
       ? store.users
-          .map((u) => data.members.find((m) => m.uid === u.uid) ?? { ...u, tasks: [] })
+          .map((u) => data.members.find((m) => m.uid === u.uid) ?? { ...u, tasks: [], streak: NO_STREAK })
           .sort((a, b) => (a.uid === user.uid ? -1 : b.uid === user.uid ? 1 : 0))
       : data.members;
   const shown =
@@ -142,7 +148,10 @@ function Dashboard({ store, user }) {
     <div className="app">
       <header className="app-header">
         <div>
-          <h1>{store.mode === 'solo' ? 'Task Dashboard' : 'Study Buddy Dashboard'}</h1>
+          <h1>
+            {store.mode === 'solo' ? 'Task Dashboard' : 'Study Buddy Dashboard'}
+            <StreakBadge streak={me.streak} />
+          </h1>
           <p className="app-date">
             {new Date().toLocaleDateString('en-US', {
               weekday: 'long',
@@ -153,19 +162,19 @@ function Dashboard({ store, user }) {
         </div>
         <div className="header-actions">
           <div className="tabs" role="tablist">
-            {BOARDS.map((b) => (
+            {TABS.map((b) => (
               <button
                 key={b.id}
                 role="tab"
-                aria-selected={b.id === activeBoard}
-                className={`tab ${b.id === activeBoard ? 'active' : ''}`}
-                onClick={() => setActiveBoard(b.id)}
+                aria-selected={b.id === view}
+                className={`tab ${b.id === view ? 'active' : ''}`}
+                onClick={() => setView(b.id)}
               >
                 {b.label}
               </button>
             ))}
           </div>
-          {isMine && (
+          {view !== 'insights' && isMine && (
             <button className="btn-primary" onClick={() => setModal({})}>
               + New Task
             </button>
@@ -199,40 +208,54 @@ function Dashboard({ store, user }) {
         <p className="viewing-note">You’re viewing {shown.name}’s board (read-only).</p>
       )}
 
-      <StatsPanel tasks={currentTasks} periodLabel={board.statsLabel} />
+      {view === 'insights' ? (
+        <InsightsPanel members={members} shown={shown} days={data.days} />
+      ) : (
+        <>
+          {isMine && view === 'daily' && me.streak.todayDone && (
+            <p className="perfect-day">
+              🎉 Perfect day — every task done.{' '}
+              {me.streak.current > 1
+                ? `That’s ${me.streak.current} days in a row.`
+                : 'Streak started!'}
+            </p>
+          )}
+          <StatsPanel tasks={currentTasks} periodLabel={board.statsLabel} />
 
-      <Board
-        tasks={currentTasks}
-        onMove={moveTask}
-        onEdit={(task) => setModal({ task })}
-        onDelete={requestDelete}
-        onProgress={setProgress}
-        readOnly={!isMine}
-      />
+          <Board
+            tasks={currentTasks}
+            onMove={moveTask}
+            onEdit={(task) => setModal({ task })}
+            onDelete={requestDelete}
+            onProgress={setProgress}
+            readOnly={!isMine}
+          />
 
-      <UpcomingSection
-        tasks={upcomingTasks}
-        board={activeBoard}
-        onPlanNext={() =>
-          setModal({
-            defaultRoutine: false,
-            defaultDueDate: nextPeriodDueDateFor(activeBoard),
-          })
-        }
-        onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
-        onEdit={(task) => setModal({ task })}
-        onDelete={requestDelete}
-        readOnly={!isMine}
-      />
+          <UpcomingSection
+            tasks={upcomingTasks}
+            board={activeBoard}
+            onPlanNext={() =>
+              setModal({
+                defaultRoutine: false,
+                defaultDueDate: nextPeriodDueDateFor(activeBoard),
+              })
+            }
+            onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
+            onEdit={(task) => setModal({ task })}
+            onDelete={requestDelete}
+            readOnly={!isMine}
+          />
 
-      <DayLog
-        members={members}
-        myUid={user.uid}
-        days={data.days}
-        comments={data.comments}
-        onComment={data.addComment}
-        onDeleteComment={data.deleteComment}
-      />
+          <DayLog
+            members={members}
+            myUid={user.uid}
+            days={data.days}
+            comments={data.comments}
+            onComment={data.addComment}
+            onDeleteComment={data.deleteComment}
+          />
+        </>
+      )}
 
       {modal && (
         <TaskModal

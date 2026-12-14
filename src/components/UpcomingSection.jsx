@@ -51,6 +51,7 @@ export default function UpcomingSection({
                   <span className="upcoming-date-chip">{whenLabel}</span>
                 </div>
                 <h3 className="task-title">{task.title}</h3>
+                {task.notes && <p className="task-notes is-open">{task.notes}</p>}
                 {!readOnly && (
                   <div className="upcoming-card-actions">
                     <button

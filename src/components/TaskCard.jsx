@@ -8,14 +8,12 @@ export default function TaskCard({ task, onEdit, onDelete, onProgress, readOnly 
   // the slider thumb doesn't start an HTML5 drag of the whole card.
   const [dragBlocked, setDragBlocked] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   const today = todayLocalISO();
-  const isOverdue = !task.routine && task.status !== 'completed' && task.dueDate < today;
 
   let dueLabel;
-  if (isOverdue) {
-    dueLabel = `Overdue · ${formatShortDate(task.dueDate)}`;
-  } else if (task.dueDate === today) {
+  if (task.dueDate === today) {
     dueLabel = 'Due today';
   } else if (task.dueDate === tomorrowLocalISO()) {
     dueLabel = 'Due tomorrow';
@@ -58,8 +56,18 @@ export default function TaskCard({ task, onEdit, onDelete, onProgress, readOnly 
 
       <h3 className="task-title">{task.title}</h3>
 
+      {task.notes && (
+        <p
+          className={`task-notes ${notesOpen ? 'is-open' : ''}`}
+          title={notesOpen ? 'Click to collapse' : 'Click to expand'}
+          onClick={() => setNotesOpen((o) => !o)}
+        >
+          {task.notes}
+        </p>
+      )}
+
       {task.status !== 'completed' && (
-        <p className={`task-due ${isOverdue ? 'is-overdue' : ''}`}>
+        <p className="task-due">
           {task.routine ? `${dueLabel} · routine` : dueLabel}
         </p>
       )}

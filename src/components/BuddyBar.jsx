@@ -1,4 +1,5 @@
 import { currentTasksFor, summarize } from '../storage.js';
+import StreakBadge from './StreakBadge.jsx';
 
 function Meter({ label, tasks }) {
   const { completed, total, avg } = summarize(tasks);
@@ -31,6 +32,7 @@ export default function BuddyBar({ members, myUid, viewingUid, onView }) {
           <span className="buddy-name">
             {m.name}
             {m.uid === myUid && <span className="buddy-you">you</span>}
+            <StreakBadge streak={m.streak} />
           </span>
           <Meter label="Today" tasks={currentTasksFor(m.tasks, 'daily')} />
           <Meter label="This week" tasks={currentTasksFor(m.tasks, 'weekly')} />

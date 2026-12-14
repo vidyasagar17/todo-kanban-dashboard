@@ -7,14 +7,27 @@ import {
   normalizeTasks,
   readJSON,
   summarize,
+  tasksUpTo,
 } from './storage.js';
-import { addDays, toLocalISO } from './dates.js';
+import { addDays, toLocalISO, todayLocalISO } from './dates.js';
+import { STREAK_DAYS, computeStreaks } from './streaks.js';
 
 export const HISTORY_DAYS = 7;
 
 // What a daily snapshot records. Used to skip writes when nothing changed.
 const signature = (items) =>
-  JSON.stringify(items.map((i) => [i.title, i.status, i.progress]));
+  JSON.stringify(items.map((i) => [i.title, i.status, i.progress, i.notes ?? '']));
+
+function dayRecord(uid, date, tasks) {
+  const items = tasks.map(({ title, status, progress, notes }) => ({
+    title,
+    status,
+    progress,
+    notes: notes ?? '',
+  }));
+  const { total, completed, pct } = summarize(tasks);
+  return { uid, date, total, completed, pct, items };
+}
 
 export function useSharedData(store, user) {
   const [boards, setBoards] = useState(null);
@@ -30,6 +43,7 @@ export function useSharedData(store, user) {
   }, []);
 
   const since = toLocalISO(addDays(new Date(), -(HISTORY_DAYS - 1)));
+  const daysSince = toLocalISO(addDays(new Date(), -(STREAK_DAYS - 1)));
   const uid = user?.uid;
 
   useEffect(() => {
@@ -40,11 +54,11 @@ export function useSharedData(store, user) {
     if (!uid) return;
     const stops = [
       store.watchBoards(setBoards, setError),
-      store.watchDays(since, setDays, setError),
+      store.watchDays(daysSince, setDays, setError),
       store.watchComments(since, setComments, setError),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [store, uid, since]);
+  }, [store, uid, since, daysSince]);
 
   const mine = boards && uid ? boards[uid] : null;
   const rolled = mine ? applyRollover(normalizeTasks(mine.tasks), mine.meta) : null;
@@ -64,8 +78,17 @@ export function useSharedData(store, user) {
     saveMine(next.tasks, next.meta);
   }, [boards, uid]);
 
+  // At a day boundary, one-offs from the finished day drop off the board.
+  // Make sure that day is in the history first, so what was missed stays
+  // visible in the calendar even if the app wasn't open when the day ended.
   useEffect(() => {
-    if (rolled?.changed) saveMine(rolled.tasks, rolled.meta);
+    if (!rolled?.changed || !days) return;
+    const date = mine?.meta?.day;
+    if (date && date !== rolled.meta.day && !days.some((d) => d.uid === uid && d.date === date)) {
+      const tasks = tasksUpTo(normalizeTasks(mine.tasks), 'daily', date);
+      if (tasks.length) store.saveDay(dayRecord(uid, date, tasks)).catch(setError);
+    }
+    saveMine(rolled.tasks, rolled.meta);
   });
 
   // Keep today's history entry in step with my daily board.
@@ -73,23 +96,39 @@ export function useSharedData(store, user) {
     if (!rolled || rolled.changed || !days) return;
     const date = rolled.meta.day;
     const tasks = currentTasksFor(rolled.tasks, 'daily');
-    const items = tasks.map(({ title, status, progress }) => ({ title, status, progress }));
+    const record = dayRecord(uid, date, tasks);
     const existing = days.find((d) => d.uid === uid && d.date === date);
-    if (!existing && items.length === 0) return;
-    if (existing && signature(existing.items) === signature(items)) return;
-    const { total, completed, pct } = summarize(tasks);
-    store.saveDay({ uid, date, total, completed, pct, items }).catch(setError);
+    if (!existing && record.items.length === 0) return;
+    if (existing && signature(existing.items) === signature(record.items)) return;
+    store.saveDay(record).catch(setError);
   });
 
   // Everyone's board, rolled over for display (a buddy who hasn't opened the
   // app today shouldn't appear to have already finished today's routines).
+  const todayISO = todayLocalISO();
   const members = Object.values(boards ?? {})
-    .map((b) => ({
-      uid: b.uid,
-      name: b.name,
-      tasks: applyRollover(normalizeTasks(b.tasks), b.meta).tasks,
-    }))
+    .map((b) => {
+      const r = applyRollover(normalizeTasks(b.tasks), b.meta);
+      const streak = computeStreaks(
+        days ?? [],
+        b.uid,
+        todayISO,
+        summarize(currentTasksFor(r.tasks, 'daily'))
+      );
+      // The best run can be older than the loaded history, so keep the max.
+      streak.best = Math.max(streak.best, r.meta.bestStreak ?? 0);
+      return { uid: b.uid, name: b.name, tasks: r.tasks, streak };
+    })
     .sort((a, b) => (a.uid === uid ? -1 : b.uid === uid ? 1 : a.name.localeCompare(b.name)));
+
+  // Remember my longest streak; the loaded history only goes back so far.
+  const myBest = members.find((m) => m.uid === uid)?.streak.best ?? 0;
+  useEffect(() => {
+    if (!rolled || rolled.changed || !days) return;
+    if (myBest > (rolled.meta.bestStreak ?? 0)) {
+      saveMine(rolled.tasks, { ...rolled.meta, bestStreak: myBest });
+    }
+  });
 
   return {
     ready: Boolean(rolled),

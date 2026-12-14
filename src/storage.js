@@ -15,7 +15,7 @@ export function readJSON(key, fallback) {
 }
 
 // Routine tasks always target the current period; one-off tasks keep
-// their scheduled dueDate so future and overdue dates are preserved.
+// their scheduled dueDate so future dates are preserved.
 export function normalizeTasks(tasks) {
   if (!Array.isArray(tasks)) return [];
   return tasks.map((t) => {
@@ -23,18 +23,20 @@ export function normalizeTasks(tasks) {
     return {
       ...t,
       routine,
+      notes: t.notes ?? '',
       dueDate: routine || !t.dueDate ? dueDateFor(t.board, new Date()) : t.dueDate,
     };
   });
 }
 
-export function createTask({ board, title, priority, routine, dueDate }) {
+export function createTask({ board, title, notes, priority, routine, dueDate }) {
   const isRoutine = routine ?? true;
   return {
     id: crypto.randomUUID(),
     board,
     status: 'todo',
     title,
+    notes: notes ?? '',
     priority,
     routine: isRoutine,
     dueDate: isRoutine ? dueDateFor(board, new Date()) : (dueDate || dueDateFor(board, new Date())),
@@ -48,8 +50,10 @@ export function currentMeta() {
 }
 
 // Boundary rollover: when a new day (daily board) or week (weekly board)
-// starts, routine tasks return to To-do with progress 0; completed
-// one-off tasks are removed; unfinished one-offs carry over unchanged.
+// starts, routine tasks return to To-do with progress 0. One-off tasks from
+// the finished period leave the board whether or not they were completed —
+// nothing carries over. Missed ones live on in the daily history (see
+// missedSnapshot in useSharedData). One-offs scheduled for later stay.
 // Pure: returns { tasks, meta, changed }.
 export function applyRollover(tasks, meta) {
   const now = currentMeta();
@@ -67,21 +71,22 @@ export function applyRollover(tasks, meta) {
       next.push(t);
     } else if (t.routine) {
       next.push({ ...t, status: 'todo', progress: 0, dueDate: dueDateFor(t.board, new Date()) });
-    } else if (
-      t.status !== 'completed' ||
-      (t.board === 'daily' ? t.dueDate >= now.day : t.dueDate > meta.weekEnd)
-    ) {
-      next.push(t);
+    } else if (t.board === 'daily' ? t.dueDate >= now.day : t.dueDate > meta.weekEnd) {
+      next.push(t); // scheduled for the new period or later
     }
-    // completed one-offs from past periods are dropped at the boundary
   }
-  return { tasks: next, meta: now, changed: true };
+  // Spread keeps extra meta fields (e.g. bestStreak) across the boundary.
+  return { tasks: next, meta: { ...meta, ...now }, changed: true };
 }
 
-// Tasks that count toward the current day/week (future one-offs excluded).
-export function currentTasksFor(tasks, board) {
-  const cutoff = dueDateFor(board, new Date());
+// Tasks that count toward a period ending at `cutoff` (future one-offs excluded).
+export function tasksUpTo(tasks, board, cutoff) {
   return tasks.filter((t) => t.board === board && (t.routine || t.dueDate <= cutoff));
+}
+
+// Tasks that count toward the current day/week.
+export function currentTasksFor(tasks, board) {
+  return tasksUpTo(tasks, board, dueDateFor(board, new Date()));
 }
 
 export function summarize(tasks) {

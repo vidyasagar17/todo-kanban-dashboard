@@ -6,6 +6,8 @@ import {
   todayLocalISO,
 } from '../dates.js';
 
+export const NOTES_MAX = 1000;
+
 export default function TaskModal({
   task,
   board,
@@ -21,6 +23,7 @@ export default function TaskModal({
   const isPreset = initialDue === currentPeriodDue || initialDue === nextPeriodDue;
 
   const [title, setTitle] = useState(task?.title ?? '');
+  const [notes, setNotes] = useState(task?.notes ?? '');
   const [priority, setPriority] = useState(task?.priority ?? 'medium');
   const [routine, setRoutine] = useState(task?.routine ?? defaultRoutine ?? true);
   const [dueDate, setDueDate] = useState(initialDue);
@@ -45,6 +48,7 @@ export default function TaskModal({
     if (!trimmed) return;
     onSave({
       title: trimmed,
+      notes: notes.trim(),
       priority,
       routine,
       dueDate: routine ? currentPeriodDue : dueDate || currentPeriodDue,
@@ -65,6 +69,22 @@ export default function TaskModal({
             placeholder="What needs to be done?"
             required
           />
+        </label>
+
+        <label>
+          <span>
+            Notes <span className="label-hint">optional</span>
+          </span>
+          <textarea
+            value={notes}
+            maxLength={NOTES_MAX}
+            rows={3}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Extra details, links, what 'done' looks like…"
+          />
+          <span className="field-count">
+            {notes.length}/{NOTES_MAX}
+          </span>
         </label>
 
         <label>

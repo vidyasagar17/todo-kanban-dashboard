@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import { addDays, formatShortDate, toLocalISO, todayLocalISO } from '../dates.js';
+import { STREAK_DAYS, dayStatus } from '../streaks.js';
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const STATUS_TEXT = {
+  perfect: 'All done',
+  partial: 'Partly done',
+  missed: 'Missed',
+  none: 'No tasks recorded',
+};
+
+// Month calendar of one person's daily history. Point at (or tap) a day to
+// see what was done and what was missed. Missed tasks don't carry over to
+// the next day, so this is where they stay visible.
+export default function MissedCalendar({ days, uid, name }) {
+  const todayISO = todayLocalISO();
+  const today = new Date(`${todayISO}T00:00:00`);
+  const oldest = addDays(today, -(STREAK_DAYS - 1));
+  const [monthStart, setMonthStart] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selected, setSelected] = useState(todayISO);
+  const [hover, setHover] = useState(null);
+
+  const byDate = new Map(days.filter((d) => d.uid === uid).map((d) => [d.date, d]));
+  const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+  const lead = (monthStart.getDay() + 6) % 7; // Monday-first grid
+  const cells = [
+    ...Array(lead).fill(null),
+    ...Array.from({ length: monthEnd.getDate() }, (_, i) =>
+      toLocalISO(new Date(monthStart.getFullYear(), monthStart.getMonth(), i + 1))
+    ),
+  ];
+
+  const canPrev = monthEnd >= oldest && new Date(monthStart.getFullYear(), monthStart.getMonth(), 0) >= oldest;
+  const canNext = monthStart < new Date(today.getFullYear(), today.getMonth(), 1);
+  const shift = (n) => setMonthStart(new Date(monthStart.getFullYear(), monthStart.getMonth() + n, 1));
+
+  const shownDate = hover ?? selected;
+  const day = byDate.get(shownDate);
+  const items = day?.items ?? [];
+  const missed = items.filter((i) => i.status !== 'completed');
+  const done = items.filter((i) => i.status === 'completed');
+  const isToday = shownDate === todayISO;
+
+  return (
+    <div className="chart-card calendar-card">
+      <div className="chart-head">
+        <h3>Calendar</h3>
+        <div className="calendar-nav">
+          <button type="button" className="icon-btn" disabled={!canPrev} onClick={() => shift(-1)} aria-label="Previous month">
+            ‹
+          </button>
+          <strong>
+            {monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+          </strong>
+          <button type="button" className="icon-btn" disabled={!canNext} onClick={() => shift(1)} aria-label="Next month">
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div className="calendar-body">
+        <div>
+          <div className="calendar-grid" onMouseLeave={() => setHover(null)}>
+            {WEEKDAYS.map((w) => (
+              <span key={w} className="calendar-weekday">
+                {w}
+              </span>
+            ))}
+            {cells.map((date, i) => {
+              if (!date) return <span key={`gap-${i}`} />;
+              const future = date > todayISO;
+              let status = future ? 'none' : dayStatus(byDate.get(date));
+              if (date === todayISO && status === 'missed') status = 'none'; // still in progress
+              return (
+                <button
+                  key={date}
+                  type="button"
+                  disabled={future}
+                  className={[
+                    'calendar-day',
+                    `is-${status}`,
+                    date === todayISO ? 'is-today' : '',
+                    date === selected ? 'is-selected' : '',
+                  ].join(' ')}
+                  aria-label={`${formatShortDate(date)}: ${STATUS_TEXT[status]}`}
+                  onMouseEnter={() => setHover(date)}
+                  onFocus={() => setHover(date)}
+                  onBlur={() => setHover(null)}
+                  onClick={() => setSelected(date)}
+                >
+                  {Number(date.slice(8))}
+                </button>
+              );
+            })}
+          </div>
+          <div className="calendar-legend">
+            <span><i className="is-perfect" />All done</span>
+            <span><i className="is-partial" />Partly</span>
+            <span><i className="is-missed" />Missed</span>
+            <span><i className="is-none" />No record</span>
+          </div>
+        </div>
+
+        <div className="calendar-detail" aria-live="polite">
+          <h4>
+            {isToday ? 'Today' : formatShortDate(shownDate)} · {name}
+          </h4>
+          {!items.length ? (
+            <p className="day-empty">No daily tasks recorded.</p>
+          ) : (
+            <>
+              <p className="calendar-summary">
+                {day.completed} of {day.total} done
+              </p>
+              {missed.length > 0 && (
+                <>
+                  <p className="calendar-group is-missed">{isToday ? 'Still to do' : 'Missed'}</p>
+                  <ul className="calendar-tasks">
+                    {missed.map((t, i) => (
+                      <li key={i}>
+                        <span>{t.title}</span>
+                        <span className="calendar-pct">{t.progress}%</span>
+                        {t.notes && <p className="calendar-note">{t.notes}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {done.length > 0 && (
+                <>
+                  <p className="calendar-group is-done">Completed</p>
+                  <ul className="calendar-tasks is-done">
+                    {done.map((t, i) => (
+                      <li key={i}>
+                        <span>{t.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

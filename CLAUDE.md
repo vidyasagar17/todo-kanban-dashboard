@@ -27,20 +27,26 @@ both can see each other's progress and comment on each day.
 - `src/store/` — `firebaseStore.js` and `localStore.js`, same interface
 - `src/storage.js` — pure task helpers + day/week rollover
 - `src/dates.js` — local-date helpers and automatic due-date rule
+- `src/streaks.js` — streak maths (current/best), day status, milestones
 - `src/components/Board.jsx` — kanban board for one tab (filters tasks by `board`)
 - `src/components/Column.jsx` — one status column, drag-over/drop target
 - `src/components/TaskCard.jsx` — title, priority badge, due label, progress slider, edit/delete
-- `src/components/TaskModal.jsx` — add/edit form (title, priority, routine/one-off type)
+- `src/components/TaskModal.jsx` — add/edit form (title, notes, priority, routine/one-off type)
 - `src/components/ConfirmDialog.jsx` — styled delete confirmation (no native confirm())
 - `src/components/BuddyBar.jsx` — each person's today/week progress; picks whose board to view
 - `src/components/DayLog.jsx` — last 7 days per person with comment threads
 - `src/components/StatsPanel.jsx` — infographics: completion ring, average progress, per-column counts
+- `src/components/InsightsPanel.jsx` — Insights tab: streak tiles, milestone badges, weekday bars; hosts the two charts below
+- `src/components/TrendChart.jsx` — 30-day completion line chart, one line per person (SVG)
+- `src/components/MissedCalendar.jsx` — month calendar; hover/tap a day to see what was done and missed
+- `src/components/StreakBadge.jsx` — flame + current streak (header and buddy cards)
 
 ## Data model
 
 Firestore: `boards/{uid}` `{uid, name, tasks, meta}`, `days/{uid_date}` (daily
 snapshot), `comments/{id}` `{boardUid, date, authorUid, authorName, text, createdAt}`.
-Access rules are in `firestore.rules`. Each task:
+Access rules are in `firestore.rules`. A `days` doc is `{uid, date, total, completed, pct, items:[{title, status, progress, notes}]}`;
+about 90 days of them are loaded for streaks, the calendar and charts. `boards/{uid}.meta` also holds `bestStreak`. Each task:
 
 ```js
 {
@@ -48,6 +54,7 @@ Access rules are in `firestore.rules`. Each task:
   board: 'daily' | 'weekly',
   status: 'todo' | 'inprogress' | 'completed',
   title: string,
+  notes: string,           // optional extra detail, max 1000 chars; '' when empty
   priority: 'low' | 'medium' | 'high',
   routine: boolean,        // true = repeats each day/week; false = one-off
   dueDate: string,         // 'YYYY-MM-DD' — automatic, never user-entered
@@ -59,14 +66,20 @@ Access rules are in `firestore.rules`. Each task:
 ## Behavior rules
 
 - Boundary rollover (start of a new day for daily tasks; new week, Monday,
-  for weekly ones): routine tasks return to To-do with progress 0;
-  completed one-off tasks are removed from the board; unfinished one-offs
-  carry over. `applyRollover` in storage.js handles this, runs on load and
-  once a minute, and tracks the last-seen day/week in the board's `meta`.
-  Deleting a task is how it leaves the board immediately.
+  for weekly ones): routine tasks return to To-do with progress 0. One-off
+  tasks from the finished period are removed whether or not they were done —
+  nothing carries over, and there is no overdue state or label. One-offs
+  scheduled for later stay. `applyRollover` in storage.js handles this, runs
+  on load and once a minute, and tracks the last-seen day/week in the board's
+  `meta`. Before a missed day's tasks drop off, `useSharedData` makes sure
+  that day has a `days` snapshot, so the calendar can still show what was
+  missed. Deleting a task is how it leaves the board immediately.
 - Due dates are automatic and always the current period: daily → today,
-  weekly → the Sunday ending this week (week runs Mon–Sun). There is no
-  overdue state — incomplete tasks simply reset at the boundary.
+  weekly → the Sunday ending this week (week runs Mon–Sun).
+- Streaks: a day counts when it has daily tasks and all are completed. The
+  current streak counts back from today if today is done, otherwise from
+  yesterday (today never breaks it). Days with no record count as misses.
+  Weekly-board misses are not tracked (only daily history exists).
 - Dropping a card on Completed sets `progress` to 100.
 - Setting the progress slider to 100 auto-moves the card to Completed.
 - Lowering a Completed card's slider below 100 moves it back to In Progress.
