@@ -243,8 +243,8 @@ function Dashboard({ store, user }) {
           members={members}
           shown={shown}
           days={data.days}
-          onCompletePast={isMine ? data.completePastTask : null}
-          onCompletePastWeek={isMine ? data.completePastWeekTask : null}
+          onProgress={isMine ? data.setPastProgress : null}
+          onWeekProgress={isMine ? data.setPastWeekProgress : null}
           onAddPast={isMine ? data.addPastTasks : null}
           onAddPastRoutines={isMine ? data.addPastRoutines : null}
           routineCount={data.routineCount}
@@ -266,7 +266,7 @@ function Dashboard({ store, user }) {
               days={data.days.filter((d) => d.uid === user.uid)}
               todayISO={todayLocalISO()}
               routineCount={data.routineCount}
-              onComplete={data.completePastTask}
+              onProgress={data.setPastProgress}
               onAdd={data.addPastTasks}
               onAddRoutines={data.addPastRoutines}
             />
@@ -274,10 +274,10 @@ function Dashboard({ store, user }) {
           {isMine && view === 'weekly' && lastWeek && (
             <CatchUp
               title={`Last week · ending ${formatShortDate(lastWeek.weekEnd)}`}
-              hint="Finished something after the week ended? Tick it off to update last week. These tasks don’t carry over to this week."
+              hint="Finished something after the week ended? Update it to fix last week. These tasks don’t carry over to this week."
               record={lastWeek}
               id={lastWeek.weekEnd}
-              onComplete={data.completePastWeekTask}
+              onProgress={data.setPastWeekProgress}
             />
           )}
           <StatsPanel tasks={currentTasks} periodLabel={board.statsLabel} />

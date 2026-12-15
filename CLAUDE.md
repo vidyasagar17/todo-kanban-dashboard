@@ -90,7 +90,7 @@ about 90 days of them are loaded for streaks, the calendar and charts. `boards/{
   averages and trends until it is over.
 - Late completion: the last `GRACE_DAYS` (3) days stay editable, so a few
   days away can be filled in. `PastDays` (daily board) and the Insights
-  calendar let you tick off unfinished tasks (`completePastTask`), add tasks
+  calendar let you set progress on unfinished tasks with a slider (`PastProgress`, saved on release; 100% completes, `setPastProgress`), add tasks
   to a day (`addPastTasks`, usually "Already done"), or drop your routine
   tasks onto a day that has no record (`addPastRoutines`). All of this edits
   the day's history entry only (`editPastDay` in `useSharedData`); nothing
@@ -101,7 +101,7 @@ about 90 days of them are loaded for streaks, the calendar and charts. `boards/{
   into `board.meta.pastWeeks` (newest first, `MAX_PAST_WEEKS` = 12) before
   its tasks are dropped. No Firestore rules change is needed because it lives in
   the owner's board doc, which the buddy can already read. Last week is
-  editable for `WEEK_GRACE_DAYS` (Mon–Wed) via `completePastWeekTask`,
+  editable for `WEEK_GRACE_DAYS` (Mon–Wed) via `setPastWeekProgress`,
   from the Weekly tab's catch-up card or the Insights "Weekly history" card.
   Weeks don't affect streaks.
 - Dropping a card on Completed sets `progress` to 100.

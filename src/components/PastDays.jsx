@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { formatShortDate } from '../dates.js';
 import { GRACE_DAYS, countsForStreak, editableDays } from '../streaks.js';
 import PastTaskForm from './PastTaskForm.jsx';
+import PastProgress from './PastProgress.jsx';
 
 const weekday = (date) =>
   new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-// Catch-up for the last few days on my daily board: tick off what's still
-// open, add tasks to a day that was missed. Nothing here carries over to
+// Catch-up for the last few days on my daily board: update progress on
+// what's still open, add tasks to a day that was missed. Nothing here carries over to
 // today; it only fixes those days' records (and so the streak).
-export default function PastDays({ days, todayISO, routineCount, onComplete, onAdd, onAddRoutines }) {
+export default function PastDays({ days, todayISO, routineCount, onProgress, onAdd, onAddRoutines }) {
   const dates = editableDays(todayISO);
   const byDate = new Map(days.map((d) => [d.date, d]));
   const open = dates.filter((d) => byDate.get(d)?.items?.some((i) => i.status !== 'completed'));
@@ -32,7 +32,7 @@ export default function PastDays({ days, todayISO, routineCount, onComplete, onA
         <span className="catchup-summary">last {GRACE_DAYS} days</span>
       </div>
       <p className="catchup-hint">
-        Away for a day or two? Tick off what you finished or add tasks to those days. They count toward your streak
+        Away for a day or two? Update progress on what you did or add tasks to those days. They count toward your streak
         but don’t carry over to today.
       </p>
 
@@ -54,15 +54,11 @@ export default function PastDays({ days, todayISO, routineCount, onComplete, onA
                       <span className="catchup-title">{t.title}</span>
                       {t.notes && <span className="catchup-note">{t.notes}</span>}
                     </div>
-                    <span className="catchup-pct">{t.progress}%</span>
-                    <button
-                      type="button"
-                      className="btn-ghost btn-sm"
-                      onClick={() => onComplete(date, index)}
-                      aria-label={`Mark “${t.title}” done for ${formatShortDate(date)}`}
-                    >
-                      ✓ Mark done
-                    </button>
+                    <PastProgress
+                      title={t.title}
+                      progress={t.progress}
+                      onSet={(p) => onProgress(date, index, p)}
+                    />
                   </li>
                 )
               )}

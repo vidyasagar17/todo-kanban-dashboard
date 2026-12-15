@@ -1,9 +1,10 @@
 import { formatShortDate, todayLocalISO } from '../dates.js';
 import { canEditWeek } from '../streaks.js';
+import PastProgress from './PastProgress.jsx';
 
 // Recent finished weeks of the weekly board. Missed weekly tasks don't carry
 // over, so this is where they stay visible. Last week can still be updated.
-export default function WeeklyHistory({ weeks, name, onCompletePast }) {
+export default function WeeklyHistory({ weeks, name, onProgress }) {
   const todayISO = todayLocalISO();
   return (
     <div className="chart-card weekly-card">
@@ -17,7 +18,7 @@ export default function WeeklyHistory({ weeks, name, onCompletePast }) {
         <ul className="weekly-list">
           {weeks.map((w) => {
             const missed = w.items.map((t, index) => ({ ...t, index })).filter((t) => t.status !== 'completed');
-            const editable = Boolean(onCompletePast) && canEditWeek(w.weekEnd, todayISO);
+            const editable = Boolean(onProgress) && canEditWeek(w.weekEnd, todayISO);
             return (
               <li key={w.weekEnd}>
                 <details open={editable && missed.length > 0}>
@@ -37,16 +38,14 @@ export default function WeeklyHistory({ weeks, name, onCompletePast }) {
                       {missed.map((t) => (
                         <li key={t.index}>
                           <span>{t.title}</span>
-                          <span className="calendar-pct">{t.progress}%</span>
-                          {editable && (
-                            <button
-                              type="button"
-                              className="btn-ghost btn-sm calendar-complete"
-                              onClick={() => onCompletePast(w.weekEnd, t.index)}
-                              aria-label={`Mark “${t.title}” done`}
-                            >
-                              ✓ Mark done
-                            </button>
+                          {editable ? (
+                            <PastProgress
+                              title={t.title}
+                              progress={t.progress}
+                              onSet={(p) => onProgress(w.weekEnd, t.index, p)}
+                            />
+                          ) : (
+                            <span className="calendar-pct">{t.progress}%</span>
                           )}
                           {t.notes && <p className="calendar-note">{t.notes}</p>}
                         </li>

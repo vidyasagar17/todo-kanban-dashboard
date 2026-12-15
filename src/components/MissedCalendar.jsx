@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { addDays, formatShortDate, toLocalISO, todayLocalISO } from '../dates.js';
 import { GRACE_DAYS, STREAK_DAYS, STREAK_MIN_PCT, canEditDay, dayStatus } from '../streaks.js';
 import PastTaskForm from './PastTaskForm.jsx';
+import PastProgress from './PastProgress.jsx';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATUS_TEXT = {
@@ -18,7 +19,7 @@ export default function MissedCalendar({
   days,
   uid,
   name,
-  onCompletePast,
+  onProgress,
   onAddPast,
   onAddPastRoutines,
   routineCount = 0,
@@ -47,7 +48,7 @@ export default function MissedCalendar({
   const shownDate = hover ?? selected;
   const day = byDate.get(shownDate);
   const items = day?.items ?? [];
-  const editable = Boolean(onCompletePast) && canEditDay(shownDate, todayISO);
+  const editable = Boolean(onProgress) && canEditDay(shownDate, todayISO);
   const addForm = editable && onAddPast && (
     <>
       <p className="calendar-group">Add a task</p>
@@ -154,18 +155,16 @@ export default function MissedCalendar({
                   <p className="calendar-group is-missed">{isToday ? 'Still to do' : 'Missed'}</p>
                   <ul className="calendar-tasks">
                     {missed.map((t) => (
-                      <li key={t.index}>
+                      <li key={`${shownDate}-${t.index}`}>
                         <span>{t.title}</span>
-                        <span className="calendar-pct">{t.progress}%</span>
-                        {editable && (
-                          <button
-                            type="button"
-                            className="btn-ghost btn-sm calendar-complete"
-                            onClick={() => onCompletePast(shownDate, t.index)}
-                            aria-label={`Mark “${t.title}” done`}
-                          >
-                            ✓ Mark done
-                          </button>
+                        {editable ? (
+                          <PastProgress
+                            title={t.title}
+                            progress={t.progress}
+                            onSet={(p) => onProgress(shownDate, t.index, p)}
+                          />
+                        ) : (
+                          <span className="calendar-pct">{t.progress}%</span>
                         )}
                         <span className="mini-bar" aria-hidden="true">
                           <span style={{ width: `${t.progress}%` }} />

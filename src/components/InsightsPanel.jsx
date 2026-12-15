@@ -76,8 +76,8 @@ export default function InsightsPanel({
   members,
   shown,
   days,
-  onCompletePast,
-  onCompletePastWeek,
+  onProgress,
+  onWeekProgress,
   onAddPast,
   onAddPastRoutines,
   routineCount,
@@ -185,14 +185,14 @@ export default function InsightsPanel({
           days={days}
           uid={shown.uid}
           name={shown.name}
-          onCompletePast={onCompletePast}
+          onProgress={onProgress}
           onAddPast={onAddPast}
           onAddPastRoutines={onAddPastRoutines}
           routineCount={routineCount}
         />
         <Heatmap days={days} uid={shown.uid} />
       </div>
-      <WeeklyHistory weeks={shown.pastWeeks ?? []} name={shown.name} onCompletePast={onCompletePastWeek} />
+      <WeeklyHistory weeks={shown.pastWeeks ?? []} name={shown.name} onProgress={onWeekProgress} />
       </Section>
 
       <Section title="Breakdown" hint="What gets done, and who’s ahead">

@@ -36,6 +36,12 @@ function dayRecord(uid, date, tasks) {
   return { uid, date, total, completed, pct, added, items };
 }
 
+// `item` with its progress changed; 100% completes it, 0% puts it back to to-do.
+function withProgress(item, progress) {
+  const status = progress >= 100 ? 'completed' : progress > 0 ? 'inprogress' : 'todo';
+  return { ...item, progress, status };
+}
+
 // A history item for a day filled in afterwards.
 function pastItem(title, done, from = {}) {
   return {
@@ -192,13 +198,14 @@ export function useSharedData(store, user) {
     updateTasks(fn) {
       if (rolled) saveMine(fn(rolled.tasks), rolled.meta);
     },
-    // Tick off a task on a day that just ended. Edits that day's history
-    // entry only: the task does not come back onto today's board.
-    completePastTask(date, index) {
+    // Update progress of an unfinished task on a recent day (100 = done).
+    // Edits that day's history entry only: the task does not come back onto
+    // today's board.
+    setPastProgress(date, index, progress) {
       editPastDay(date, (items) =>
-        items[index]?.status === 'completed'
+        !items[index] || items[index].status === 'completed' || items[index].progress === progress
           ? null
-          : { items: items.map((it, i) => (i === index ? { ...it, status: 'completed', progress: 100 } : it)) }
+          : { items: items.map((it, i) => (i === index ? withProgress(it, progress) : it)) }
       );
     },
     // Add tasks to a recent day that was missed (or never opened). `entries`
@@ -217,15 +224,13 @@ export function useSharedData(store, user) {
     },
     routineCount: routines.length,
     // Same for last week: edits the saved week, not the current board.
-    completePastWeekTask(weekEnd, index) {
+    setPastWeekProgress(weekEnd, index, progress) {
       const weeks = rolled?.meta.pastWeeks ?? [];
       const week = weeks.find((w) => w.weekEnd === weekEnd);
-      if (!week || !canEditWeek(weekEnd, todayISO) || week.items[index]?.status === 'completed') return;
-      const items = week.items.map((it, i) =>
-        i === index ? { ...it, status: 'completed', progress: 100 } : it
-      );
-      const completed = items.filter((it) => it.status === 'completed').length;
-      const pct = items.length ? Math.round((completed / items.length) * 100) : 0;
+      const item = week?.items[index];
+      if (!item || !canEditWeek(weekEnd, todayISO) || item.status === 'completed' || item.progress === progress) return;
+      const items = week.items.map((it, i) => (i === index ? withProgress(it, progress) : it));
+      const { completed, pct } = summarize(items);
       const pastWeeks = weeks.map((w) => (w === week ? { ...w, items, completed, pct } : w));
       saveMine(rolled.tasks, { ...rolled.meta, pastWeeks });
     },
