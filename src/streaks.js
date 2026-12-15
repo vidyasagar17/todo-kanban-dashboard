@@ -6,9 +6,15 @@ export const MILESTONES = [3, 7, 14, 30, 60, 90];
 // A day extends the streak once this share of its daily tasks is completed.
 export const STREAK_MIN_PCT = 20;
 
-// A finished day stays editable for this many days, so a task done just
-// after midnight (or on the next visit) can still be ticked off.
-export const GRACE_DAYS = 1;
+// Past days stay editable for this many days, so a few days away from the
+// app can still be filled in: tick off tasks, or add the ones that were done.
+export const GRACE_DAYS = 3;
+
+// The editable past days on `todayISO`, newest first.
+export function editableDays(todayISO) {
+  const today = new Date(`${todayISO}T00:00:00`);
+  return Array.from({ length: GRACE_DAYS }, (_, i) => toLocalISO(addDays(today, -(i + 1))));
+}
 
 // Can `date`'s record still be updated on `todayISO`? Only past days inside the grace window.
 export function canEditDay(date, todayISO) {
@@ -16,8 +22,8 @@ export function canEditDay(date, todayISO) {
   return date < todayISO && date >= oldest;
 }
 
-// Last week stays editable until this many days into the new week (Mon, Tue).
-export const WEEK_GRACE_DAYS = 2;
+// Last week stays editable until this many days into the new week (Mon–Wed).
+export const WEEK_GRACE_DAYS = 3;
 
 // Can the week that ended on `weekEnd` still be updated on `todayISO`?
 export function canEditWeek(weekEnd, todayISO) {

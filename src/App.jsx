@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createTask, currentTasksFor, summarize } from './storage.js';
 import { useSharedData } from './useSharedData.js';
-import { addDays, dueDateFor, formatShortDate, nextPeriodDueDateFor, toLocalISO, todayLocalISO } from './dates.js';
+import { dueDateFor, formatShortDate, nextPeriodDueDateFor, todayLocalISO } from './dates.js';
 import Board from './components/Board.jsx';
 import StatsPanel from './components/StatsPanel.jsx';
 import TaskModal from './components/TaskModal.jsx';
@@ -13,7 +13,8 @@ import InsightsPanel from './components/InsightsPanel.jsx';
 import StreakBadge from './components/StreakBadge.jsx';
 import Celebration from './components/Celebration.jsx';
 import CatchUp from './components/CatchUp.jsx';
-import { MILESTONES, STREAK_MIN_PCT, canEditDay, canEditWeek, countsForStreak, tasksNeeded } from './streaks.js';
+import PastDays from './components/PastDays.jsx';
+import { MILESTONES, canEditWeek } from './streaks.js';
 
 const BOARDS = [
   { id: 'daily', label: 'Day-to-day', statsLabel: 'today' },
@@ -105,10 +106,6 @@ function Dashboard({ store, user }) {
   const tasks = me.tasks;
   const myToday = summarize(currentTasksFor(me.tasks, 'daily'));
   const setTasks = data.updateTasks;
-  const yesterdayISO = toLocalISO(addDays(new Date(), -1));
-  const yesterday = canEditDay(yesterdayISO, todayLocalISO())
-    ? data.days.find((d) => d.uid === user.uid && d.date === yesterdayISO)
-    : null;
   const lastWeek = me.pastWeeks?.find((w) => canEditWeek(w.weekEnd, todayLocalISO())) ?? null;
 
   // The demo lists both people even before the second one has a board.
@@ -248,6 +245,9 @@ function Dashboard({ store, user }) {
           days={data.days}
           onCompletePast={isMine ? data.completePastTask : null}
           onCompletePastWeek={isMine ? data.completePastWeekTask : null}
+          onAddPast={isMine ? data.addPastTasks : null}
+          onAddPastRoutines={isMine ? data.addPastRoutines : null}
+          routineCount={data.routineCount}
         />
       ) : (
         <>
@@ -261,17 +261,14 @@ function Dashboard({ store, user }) {
                 : 'Streak started!'}
             </p>
           )}
-          {isMine && view === 'daily' && yesterday && (
-            <CatchUp
-              title={`Yesterday · ${formatShortDate(yesterday.date)}`}
-              hint={
-                countsForStreak(yesterday)
-                  ? 'Finished something after midnight? Tick it off to update yesterday. These tasks don’t carry over to today.'
-                  : `Finish ${tasksNeeded(yesterday)} more to keep your streak alive (${STREAK_MIN_PCT}% counts). These tasks don’t carry over to today.`
-              }
-              record={yesterday}
-              id={yesterday.date}
+          {isMine && view === 'daily' && (
+            <PastDays
+              days={data.days.filter((d) => d.uid === user.uid)}
+              todayISO={todayLocalISO()}
+              routineCount={data.routineCount}
               onComplete={data.completePastTask}
+              onAdd={data.addPastTasks}
+              onAddRoutines={data.addPastRoutines}
             />
           )}
           {isMine && view === 'weekly' && lastWeek && (

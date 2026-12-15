@@ -2396,3 +2396,111 @@ button {
   flex: 1;
   min-width: 0;
 }
+
+/* ---------- Catch up on several days ---------- */
+
+.catchup-open {
+  margin-bottom: 14px;
+}
+
+.catchup-day {
+  margin-bottom: 12px;
+}
+
+.catchup-day-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.catchup-day-title span {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.catchup-day-title .is-counts {
+  color: var(--green);
+}
+
+.catchup-day-title .is-short {
+  color: var(--red);
+}
+
+.catchup-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.catchup-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.chip small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.past-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.past-form form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.past-form input[type='text'],
+.past-form input:not([type]) {
+  flex: 1;
+  min-width: 160px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.past-form-done {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}

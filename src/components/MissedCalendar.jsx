@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addDays, formatShortDate, toLocalISO, todayLocalISO } from '../dates.js';
-import { STREAK_DAYS, STREAK_MIN_PCT, canEditDay, dayStatus } from '../streaks.js';
+import { GRACE_DAYS, STREAK_DAYS, STREAK_MIN_PCT, canEditDay, dayStatus } from '../streaks.js';
+import PastTaskForm from './PastTaskForm.jsx';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATUS_TEXT = {
@@ -13,7 +14,15 @@ const STATUS_TEXT = {
 // Month calendar of one person's daily history. Point at (or tap) a day to
 // see what was done and what was missed. Missed tasks don't carry over to
 // the next day, so this is where they stay visible.
-export default function MissedCalendar({ days, uid, name, onCompletePast }) {
+export default function MissedCalendar({
+  days,
+  uid,
+  name,
+  onCompletePast,
+  onAddPast,
+  onAddPastRoutines,
+  routineCount = 0,
+}) {
   const todayISO = todayLocalISO();
   const today = new Date(`${todayISO}T00:00:00`);
   const oldest = addDays(today, -(STREAK_DAYS - 1));
@@ -39,6 +48,18 @@ export default function MissedCalendar({ days, uid, name, onCompletePast }) {
   const day = byDate.get(shownDate);
   const items = day?.items ?? [];
   const editable = Boolean(onCompletePast) && canEditDay(shownDate, todayISO);
+  const addForm = editable && onAddPast && (
+    <>
+      <p className="calendar-group">Add a task</p>
+      <PastTaskForm
+        date={shownDate}
+        empty={!items.length}
+        routineCount={routineCount}
+        onAdd={onAddPast}
+        onAddRoutines={onAddPastRoutines}
+      />
+    </>
+  );
   const missed = items.map((t, index) => ({ ...t, index })).filter((t) => t.status !== 'completed');
   const done = items.filter((i) => i.status === 'completed');
   const isToday = shownDate === todayISO;
@@ -113,7 +134,10 @@ export default function MissedCalendar({ days, uid, name, onCompletePast }) {
             {isToday ? 'Today' : formatShortDate(shownDate)} · {name}
           </h4>
           {!items.length ? (
-            <p className="chart-note">🌱 Nothing recorded for this day.</p>
+            <>
+              <p className="chart-note">🌱 Nothing recorded for this day.</p>
+              {addForm}
+            </>
           ) : (
             <>
               <div className="calendar-status">
@@ -151,7 +175,7 @@ export default function MissedCalendar({ days, uid, name, onCompletePast }) {
                     ))}
                   </ul>
                   {editable && (
-                    <p className="calendar-edit-hint">Yesterday can still be updated. Older days are locked.</p>
+                    <p className="calendar-edit-hint">The last {GRACE_DAYS} days can still be updated. Older days are locked.</p>
                   )}
                 </>
               )}
@@ -167,6 +191,7 @@ export default function MissedCalendar({ days, uid, name, onCompletePast }) {
                   </ul>
                 </>
               )}
+              {addForm}
             </>
           )}
         </div>

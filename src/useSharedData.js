@@ -36,6 +36,19 @@ function dayRecord(uid, date, tasks) {
   return { uid, date, total, completed, pct, added, items };
 }
 
+// A history item for a day filled in afterwards.
+function pastItem(title, done, from = {}) {
+  return {
+    title,
+    status: done ? 'completed' : 'todo',
+    progress: done ? 100 : 0,
+    notes: from.notes ?? '',
+    priority: from.priority ?? 'medium',
+    routine: Boolean(from.routine),
+    createdAt: '',
+  };
+}
+
 export function useSharedData(store, user) {
   const [boards, setBoards] = useState(null);
   const [days, setDays] = useState(null);
@@ -152,6 +165,23 @@ export function useSharedData(store, user) {
     }
   });
 
+  // My daily routine tasks: what a missed day most likely contained.
+  const routines = (rolled ? currentTasksFor(rolled.tasks, 'daily') : []).filter((t) => t.routine);
+
+  // Apply `change(items)` to a recent day's history entry (creating it if the
+  // day has none). `change` returns { items, added? } or null for no change.
+  function editPastDay(date, change) {
+    if (!uid || !days || !canEditDay(date, todayISO)) return;
+    const existing = days.find((d) => d.uid === uid && d.date === date);
+    const result = change(existing?.items ?? []);
+    if (!result) return;
+    const { id, ...rest } = existing ?? { uid, date, added: 0 }; // `id` is added when reading
+    const { total, completed, pct } = summarize(result.items);
+    store
+      .saveDay({ ...rest, items: result.items, total, completed, pct, added: (rest.added ?? 0) + (result.added ?? 0) })
+      .catch(setError);
+  }
+
   return {
     ready: Boolean(rolled),
     daysReady: days !== null,
@@ -165,16 +195,27 @@ export function useSharedData(store, user) {
     // Tick off a task on a day that just ended. Edits that day's history
     // entry only: the task does not come back onto today's board.
     completePastTask(date, index) {
-      const day = days?.find((d) => d.uid === uid && d.date === date);
-      if (!day || !canEditDay(date, todayISO) || day.items[index]?.status === 'completed') return;
-      const items = day.items.map((it, i) =>
-        i === index ? { ...it, status: 'completed', progress: 100 } : it
+      editPastDay(date, (items) =>
+        items[index]?.status === 'completed'
+          ? null
+          : { items: items.map((it, i) => (i === index ? { ...it, status: 'completed', progress: 100 } : it)) }
       );
-      const completed = items.filter((it) => it.status === 'completed').length;
-      const pct = items.length ? Math.round((completed / items.length) * 100) : 0;
-      const { id, ...rest } = day; // `id` is added when reading; it isn't stored
-      store.saveDay({ ...rest, items, completed, pct }).catch(setError);
     },
+    // Add tasks to a recent day that was missed (or never opened). `entries`
+    // are { title, done }. They count as added that day.
+    addPastTasks(date, entries) {
+      const fresh = entries
+        .filter((e) => e.title.trim())
+        .map((e) => pastItem(e.title.trim(), e.done, e));
+      if (!fresh.length) return;
+      editPastDay(date, (items) => ({ items: [...items, ...fresh], added: fresh.length }));
+    },
+    // Copy my routine tasks onto a recent day that has no record.
+    addPastRoutines(date) {
+      const fresh = routines.map((t) => pastItem(t.title, false, t));
+      editPastDay(date, (items) => (items.length ? null : { items: fresh, added: fresh.length }));
+    },
+    routineCount: routines.length,
     // Same for last week: edits the saved week, not the current board.
     completePastWeekTask(weekEnd, index) {
       const weeks = rolled?.meta.pastWeeks ?? [];
