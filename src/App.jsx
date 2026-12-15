@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createTask, currentTasksFor } from './storage.js';
+import { createTask, currentTasksFor, summarize } from './storage.js';
 import { useSharedData } from './useSharedData.js';
 import { dueDateFor, nextPeriodDueDateFor } from './dates.js';
 import Board from './components/Board.jsx';
@@ -16,7 +16,7 @@ const BOARDS = [
   { id: 'daily', label: 'Day-to-day', statsLabel: 'today' },
   { id: 'weekly', label: 'Weekly', statsLabel: 'this week' },
 ];
-const NO_STREAK = { current: 0, best: 0, todayDone: false, atRisk: false };
+const NO_STREAK = { current: 0, best: 0, todayDone: false, atRisk: false, needed: 0 };
 const TABS = [...BOARDS, { id: 'insights', label: 'Insights' }];
 
 export default function App({ store }) {
@@ -76,6 +76,7 @@ function Dashboard({ store, user }) {
   const activeBoard = view === 'insights' ? 'daily' : view;
   const me = data.members.find((m) => m.uid === user.uid);
   const tasks = me.tasks;
+  const myToday = summarize(currentTasksFor(me.tasks, 'daily'));
   const setTasks = data.updateTasks;
 
   // The demo lists both people even before the second one has a board.
@@ -214,7 +215,9 @@ function Dashboard({ store, user }) {
         <>
           {isMine && view === 'daily' && me.streak.todayDone && (
             <p className="perfect-day">
-              🎉 Perfect day — every task done.{' '}
+              {myToday.completed === myToday.total
+                ? '🎉 Perfect day — every task done. '
+                : '🔥 Streak day secured. Finish the rest for a perfect day. '}
               {me.streak.current > 1
                 ? `That’s ${me.streak.current} days in a row.`
                 : 'Streak started!'}

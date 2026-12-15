@@ -27,7 +27,7 @@ both can see each other's progress and comment on each day.
 - `src/store/` — `firebaseStore.js` and `localStore.js`, same interface
 - `src/storage.js` — pure task helpers + day/week rollover
 - `src/dates.js` — local-date helpers and automatic due-date rule
-- `src/streaks.js` — streak maths (current/best), day status, milestones
+- `src/streaks.js` — streak rule (`STREAK_MIN_PCT`), current/best streak, streak history, day status, milestones
 - `src/components/Board.jsx` — kanban board for one tab (filters tasks by `board`)
 - `src/components/Column.jsx` — one status column, drag-over/drop target
 - `src/components/TaskCard.jsx` — title, priority badge, due label, progress slider, edit/delete
@@ -36,8 +36,10 @@ both can see each other's progress and comment on each day.
 - `src/components/BuddyBar.jsx` — each person's today/week progress; picks whose board to view
 - `src/components/DayLog.jsx` — last 7 days per person with comment threads
 - `src/components/StatsPanel.jsx` — infographics: completion ring, average progress, per-column counts
-- `src/components/InsightsPanel.jsx` — Insights tab: streak tiles, milestone badges, weekday bars; hosts the two charts below
-- `src/components/TrendChart.jsx` — 30-day completion line chart, one line per person (SVG)
+- `src/components/InsightsPanel.jsx` — Insights tab: tiles, milestone badges, 7/30/90-day range switch; lays out the charts
+- `src/components/chartUtils.js` — shared chart helpers (date ranges, colours, `breakdown`)
+- `src/components/ChartCard.jsx`, `LineChart.jsx`, `BarChart.jsx` — generic hand-built SVG chart pieces
+- `TrendChart`, `AddedCompletedChart`, `Heatmap`, `BreakdownChart`, `HeadToHead` (+ weekday bars and completed-per-day / streak-history bars in InsightsPanel) — the individual charts
 - `src/components/MissedCalendar.jsx` — month calendar; hover/tap a day to see what was done and missed
 - `src/components/StreakBadge.jsx` — flame + current streak (header and buddy cards)
 
@@ -45,7 +47,7 @@ both can see each other's progress and comment on each day.
 
 Firestore: `boards/{uid}` `{uid, name, tasks, meta}`, `days/{uid_date}` (daily
 snapshot), `comments/{id}` `{boardUid, date, authorUid, authorName, text, createdAt}`.
-Access rules are in `firestore.rules`. A `days` doc is `{uid, date, total, completed, pct, items:[{title, status, progress, notes}]}`;
+Access rules are in `firestore.rules`. A `days` doc is `{uid, date, total, completed, pct, added, items:[{title, status, progress, notes, priority, routine, createdAt}]}` (`added` = daily tasks created that date; `priority`/`routine`/`createdAt`/`added` only exist on days saved after they were introduced, so charts using them treat older days as missing);
 about 90 days of them are loaded for streaks, the calendar and charts. `boards/{uid}.meta` also holds `bestStreak`. Each task:
 
 ```js
@@ -76,10 +78,12 @@ about 90 days of them are loaded for streaks, the calendar and charts. `boards/{
   missed. Deleting a task is how it leaves the board immediately.
 - Due dates are automatic and always the current period: daily → today,
   weekly → the Sunday ending this week (week runs Mon–Sun).
-- Streaks: a day counts when it has daily tasks and all are completed. The
-  current streak counts back from today if today is done, otherwise from
-  yesterday (today never breaks it). Days with no record count as misses.
-  Weekly-board misses are not tracked (only daily history exists).
+- Streaks: a day counts when it has daily tasks and at least
+  `STREAK_MIN_PCT` (20%) of them are completed. The current streak counts
+  back from today if today counts, otherwise from yesterday (today never
+  breaks it). Days with no record are misses. Weekly-board misses are not
+  tracked (only daily history exists). The charts leave today out of
+  averages and trends until it is over.
 - Dropping a card on Completed sets `progress` to 100.
 - Setting the progress slider to 100 auto-moves the card to Completed.
 - Lowering a Completed card's slider below 100 moves it back to In Progress.

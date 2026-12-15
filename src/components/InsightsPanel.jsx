@@ -1,16 +1,36 @@
-import { MILESTONES, dayStatus, nextMilestone } from '../streaks.js';
+import { useState } from 'react';
+import { MILESTONES, STREAK_MIN_PCT, dayStatus, nextMilestone, streakSeries } from '../streaks.js';
+import { todayLocalISO } from '../dates.js';
 import StreakBadge from './StreakBadge.jsx';
+import ChartCard from './ChartCard.jsx';
+import BarChart from './BarChart.jsx';
 import TrendChart from './TrendChart.jsx';
+import AddedCompletedChart from './AddedCompletedChart.jsx';
 import MissedCalendar from './MissedCalendar.jsx';
-import { addDays, toLocalISO, todayLocalISO } from '../dates.js';
+import Heatmap from './Heatmap.jsx';
+import BreakdownChart from './BreakdownChart.jsx';
+import HeadToHead from './HeadToHead.jsx';
+import { dayMap, breakdown, lastDates, niceMax } from './chartUtils.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const RANGES = [7, 30, 90];
+const PRIORITIES = [
+  { key: 'high', label: 'High' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'low', label: 'Low' },
+];
+const TYPES = [
+  { key: 'routine', label: 'Routine' },
+  { key: 'oneoff', label: 'One-off' },
+];
 
-function WeekdayBars({ days, uid }) {
+function WeekdayBars({ days, uid, span }) {
   const todayISO = todayLocalISO();
+  const since = lastDates(span)[0];
   const sums = WEEKDAYS.map(() => ({ total: 0, n: 0 }));
   for (const d of days) {
-    if (d.uid !== uid || !d.total || d.date >= todayISO) continue; // today isn't over yet
+    // today isn't over yet, so it isn't a result
+    if (d.uid !== uid || !d.total || d.date >= todayISO || d.date < since) continue;
     const dow = (new Date(`${d.date}T00:00:00`).getDay() + 6) % 7;
     sums[dow].total += d.pct;
     sums[dow].n += 1;
@@ -19,10 +39,7 @@ function WeekdayBars({ days, uid }) {
   const best = Math.max(...avgs.map((a) => a ?? -1));
 
   return (
-    <div className="chart-card">
-      <div className="chart-head">
-        <h3>Average by weekday</h3>
-      </div>
+    <ChartCard title="Average by weekday">
       <div className="weekday-bars">
         {WEEKDAYS.map((w, i) => (
           <div key={w} className="weekday-col" title={avgs[i] == null ? `${w}: no data` : `${w}: ${avgs[i]}%`}>
@@ -37,21 +54,36 @@ function WeekdayBars({ days, uid }) {
           </div>
         ))}
       </div>
-    </div>
+    </ChartCard>
   );
 }
 
 export default function InsightsPanel({ members, shown, days }) {
+  const [span, setSpan] = useState(30);
   const { streak } = shown;
-  const since = toLocalISO(addDays(new Date(`${todayLocalISO()}T00:00:00`), -29));
-  const mine = days.filter((d) => d.uid === shown.uid);
-  const recent = mine.filter((d) => d.date >= since && d.date < todayLocalISO() && d.total > 0);
-  const avg30 = recent.length
-    ? Math.round(recent.reduce((s, d) => s + d.pct, 0) / recent.length)
+  const todayISO = todayLocalISO();
+  const dates = lastDates(span);
+  const byDate = dayMap(days, shown.uid);
+
+  const finished = dates.filter((d) => d < todayISO && byDate.get(d)?.total);
+  const avg = finished.length
+    ? Math.round(finished.reduce((s, d) => s + byDate.get(d).pct, 0) / finished.length)
     : 0;
-  const perfectDays = mine.filter((d) => dayStatus(d) === 'perfect').length;
-  const tasksDone = mine.reduce((s, d) => s + (d.completed ?? 0), 0);
+  const perfectDays = dates.filter((d) => dayStatus(byDate.get(d)) === 'perfect').length;
+  const tasksDone = dates.reduce((s, d) => s + (byDate.get(d)?.completed ?? 0), 0);
   const nextBest = nextMilestone(streak.best);
+
+  const completedVals = dates.map((d) => (byDate.get(d)?.total ? byDate.get(d).completed : null));
+  const streakVals = streakSeries(days, shown.uid, todayISO, span).map((p) => p.streak);
+
+  const priority = breakdown(days, shown.uid, span, (i) => i.priority ?? null, PRIORITIES);
+  const type = breakdown(
+    days,
+    shown.uid,
+    span,
+    (i) => (i.routine === undefined ? null : i.routine ? 'routine' : 'oneoff'),
+    TYPES
+  );
 
   return (
     <section className="insights">
@@ -61,10 +93,10 @@ export default function InsightsPanel({ members, shown, days }) {
           <StreakBadge streak={streak} />
           <span className="tile-sub">
             {streak.todayDone
-              ? 'Today is done 🎉'
-              : streak.atRisk
-                ? 'Finish today to keep it'
-                : 'Finish all of today’s tasks to start one'}
+              ? 'Today counts 🎉'
+              : streak.needed
+                ? `Complete ${streak.needed} more task${streak.needed === 1 ? '' : 's'} today${streak.atRisk ? ' to keep it' : ''}`
+                : `Complete ${STREAK_MIN_PCT}% of today’s tasks to ${streak.atRisk ? 'keep it' : 'start one'}`}
           </span>
         </div>
         <div className="insight-tile">
@@ -75,30 +107,81 @@ export default function InsightsPanel({ members, shown, days }) {
           </span>
         </div>
         <div className="insight-tile">
-          <span className="tile-label">30-day average</span>
-          <strong className="tile-value">{avg30}<small>%</small></strong>
-          <span className="tile-sub">{perfectDays} perfect days recorded</span>
+          <span className="tile-label">{span}-day average</span>
+          <strong className="tile-value">{avg}<small>%</small></strong>
+          <span className="tile-sub">{perfectDays} perfect days</span>
         </div>
         <div className="insight-tile">
           <span className="tile-label">Tasks completed</span>
           <strong className="tile-value">{tasksDone}</strong>
-          <span className="tile-sub">daily tasks, last 90 days</span>
+          <span className="tile-sub">daily tasks, last {span} days</span>
         </div>
       </div>
 
-      <div className="badge-row" aria-label="Streak badges">
-        {MILESTONES.map((m) => (
-          <span key={m} className={`milestone ${streak.best >= m ? 'is-earned' : ''}`}>
-            <span aria-hidden="true">{streak.best >= m ? '🏅' : '🔒'}</span>
-            {m}-day
-          </span>
-        ))}
+      <div className="insights-toolbar">
+        <div className="badge-row" aria-label="Streak badges">
+          {MILESTONES.map((m) => (
+            <span key={m} className={`milestone ${streak.best >= m ? 'is-earned' : ''}`}>
+              <span aria-hidden="true">{streak.best >= m ? '🏅' : '🔒'}</span>
+              {m}-day
+            </span>
+          ))}
+        </div>
+        <div className="seg-toggle" role="group" aria-label="Date range">
+          {RANGES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              className={span === r ? 'active' : ''}
+              aria-pressed={span === r}
+              onClick={() => setSpan(r)}
+            >
+              {r} days
+            </button>
+          ))}
+        </div>
       </div>
 
-      <TrendChart members={members} days={days} />
-      <div className="insight-split">
+      <TrendChart members={members} days={days} span={span} />
+      <AddedCompletedChart days={days} uid={shown.uid} span={span} />
+
+      <div className="insight-split is-even">
+        <ChartCard title="Tasks completed per day">
+          <BarChart
+            dates={dates}
+            values={completedVals}
+            yMax={niceMax(completedVals)}
+            color="var(--green)"
+            width={540}
+            noun="completed"
+            label={`Tasks completed per day over the last ${span} days`}
+          />
+        </ChartCard>
+        <ChartCard title="Streak history">
+          <BarChart
+            dates={dates}
+            values={streakVals}
+            yMax={niceMax(streakVals)}
+            color="var(--amber)"
+            width={540}
+            noun="day streak"
+            label={`Streak length over the last ${span} days`}
+          />
+        </ChartCard>
+      </div>
+
+      <div className="insight-split is-top">
         <MissedCalendar days={days} uid={shown.uid} name={shown.name} />
-        <WeekdayBars days={days} uid={shown.uid} />
+        <div className="insight-stack">
+          <Heatmap days={days} uid={shown.uid} />
+          <WeekdayBars days={days} uid={shown.uid} span={span} />
+        </div>
+      </div>
+
+      <div className="insight-split is-thirds">
+        <BreakdownChart title="Completion by priority" groups={priority.groups} tracked={priority.tracked} />
+        <BreakdownChart title="Routine vs one-off" groups={type.groups} tracked={type.tracked} />
+        {members.length > 1 && <HeadToHead members={members} days={days} />}
       </div>
     </section>
   );

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { addDays, formatShortDate, toLocalISO, todayLocalISO } from '../dates.js';
-import { STREAK_DAYS, dayStatus } from '../streaks.js';
+import { STREAK_DAYS, STREAK_MIN_PCT, countsForStreak, dayStatus } from '../streaks.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATUS_TEXT = {
   perfect: 'All done',
-  partial: 'Partly done',
-  missed: 'Missed',
+  partial: 'Counts toward streak',
+  missed: `Under ${STREAK_MIN_PCT}%, no streak`,
   none: 'No tasks recorded',
 };
 
@@ -96,8 +96,8 @@ export default function MissedCalendar({ days, uid, name }) {
           </div>
           <div className="calendar-legend">
             <span><i className="is-perfect" />All done</span>
-            <span><i className="is-partial" />Partly</span>
-            <span><i className="is-missed" />Missed</span>
+            <span><i className="is-partial" />{STREAK_MIN_PCT}%+ (streak)</span>
+            <span><i className="is-missed" />Under {STREAK_MIN_PCT}%</span>
             <span><i className="is-none" />No record</span>
           </div>
         </div>
@@ -112,6 +112,7 @@ export default function MissedCalendar({ days, uid, name }) {
             <>
               <p className="calendar-summary">
                 {day.completed} of {day.total} done
+                {!isToday && (countsForStreak(day) ? ' · streak day ✓' : ' · no streak')}
               </p>
               {missed.length > 0 && (
                 <>

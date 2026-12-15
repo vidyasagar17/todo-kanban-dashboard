@@ -1,12 +1,18 @@
 import { nextMilestone } from '../streaks.js';
 
-// Flame + current streak. `atRisk` = streak alive but today isn't finished yet.
+// Flame + current streak. `atRisk` = streak alive but today doesn't count yet.
 export default function StreakBadge({ streak, label }) {
-  const { current, atRisk, todayDone } = streak;
+  const { current, atRisk, todayDone, needed } = streak;
   const next = nextMilestone(current);
   const title = [
     current ? `${current}-day streak` : 'No streak yet',
-    todayDone ? 'today is done' : atRisk ? 'finish today’s tasks to keep it going' : null,
+    todayDone
+      ? 'today counts'
+      : needed
+        ? `complete ${needed} more task${needed === 1 ? '' : 's'} today ${atRisk ? 'to keep it going' : 'to start one'}`
+        : atRisk
+          ? 'add and complete a task today to keep it going'
+          : null,
     next ? `${next - current} to the ${next}-day badge` : null,
   ]
     .filter(Boolean)

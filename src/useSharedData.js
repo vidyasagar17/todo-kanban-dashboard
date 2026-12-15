@@ -16,17 +16,24 @@ export const HISTORY_DAYS = 7;
 
 // What a daily snapshot records. Used to skip writes when nothing changed.
 const signature = (items) =>
-  JSON.stringify(items.map((i) => [i.title, i.status, i.progress, i.notes ?? '']));
+  JSON.stringify(
+    items.map((i) => [i.title, i.status, i.progress, i.notes ?? '', i.priority, i.routine])
+  );
 
+// `added` = daily tasks created on that date (for the added-vs-completed chart).
 function dayRecord(uid, date, tasks) {
-  const items = tasks.map(({ title, status, progress, notes }) => ({
+  const items = tasks.map(({ title, status, progress, notes, priority, routine, createdAt }) => ({
     title,
     status,
     progress,
     notes: notes ?? '',
+    priority: priority ?? 'medium',
+    routine: Boolean(routine),
+    createdAt: createdAt ?? '',
   }));
+  const added = items.filter((i) => i.createdAt && toLocalISO(new Date(i.createdAt)) === date).length;
   const { total, completed, pct } = summarize(tasks);
-  return { uid, date, total, completed, pct, items };
+  return { uid, date, total, completed, pct, added, items };
 }
 
 export function useSharedData(store, user) {
@@ -99,7 +106,15 @@ export function useSharedData(store, user) {
     const record = dayRecord(uid, date, tasks);
     const existing = days.find((d) => d.uid === uid && d.date === date);
     if (!existing && record.items.length === 0) return;
-    if (existing && signature(existing.items) === signature(record.items)) return;
+    // Never lower today's count: a task added and then deleted still counts as added.
+    record.added = Math.max(record.added, existing?.added ?? 0);
+    if (
+      existing &&
+      signature(existing.items) === signature(record.items) &&
+      (existing.added ?? 0) === record.added
+    ) {
+      return;
+    }
     store.saveDay(record).catch(setError);
   });
 
