@@ -8,7 +8,7 @@ export const STREAK_MIN_PCT = 20;
 
 // Past days stay editable for this many days, so a few days away from the
 // app can still be filled in: tick off tasks, or add the ones that were done.
-export const GRACE_DAYS = 3;
+export const GRACE_DAYS = 2;
 
 // The editable past days on `todayISO`, newest first.
 export function editableDays(todayISO) {
@@ -22,8 +22,8 @@ export function canEditDay(date, todayISO) {
   return date < todayISO && date >= oldest;
 }
 
-// Last week stays editable until this many days into the new week (Mon–Wed).
-export const WEEK_GRACE_DAYS = 3;
+// Last week stays editable until this many days into the new week (Mon–Tue).
+export const WEEK_GRACE_DAYS = 2;
 
 // Can the week that ended on `weekEnd` still be updated on `todayISO`?
 export function canEditWeek(weekEnd, todayISO) {

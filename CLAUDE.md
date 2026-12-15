@@ -43,7 +43,7 @@ both can see each other's progress and comment on each day.
 - `src/components/Celebration.jsx` — confetti + toast, fired from `App.jsx` on a secured streak day, perfect day or newly unlocked badge (only after the first full load)
 - `TrendChart`, `AddedCompletedChart`, `Heatmap`, `BreakdownChart`, `HeadToHead` (+ weekday bars and completed-per-day / streak-history bars in InsightsPanel) — the individual charts
 - `src/components/MissedCalendar.jsx` — month calendar; hover/tap a day to see what was done and missed
-- `src/components/PastDays.jsx` / `PastTaskForm.jsx` — daily-board catch-up for the last 3 days and the add-a-past-task form (also used in the calendar)
+- `src/components/PastDays.jsx` / `PastTaskForm.jsx` — daily-board catch-up for the last 2 days and the add-a-past-task form (also used in the calendar)
 - `src/components/CatchUp.jsx` — last week's unfinished tasks with progress sliders (Weekly tab); `PastProgress.jsx` — the slider + Done control used by all catch-up views
 - `src/components/StreakTile.jsx` — Day/Week bento tile: streak number, last-7-days dots, next-step message
 - `src/components/WeeklyHistory.jsx` — Insights card listing recent finished weeks and what was missed
@@ -89,7 +89,7 @@ about 90 days of them are loaded for streaks, the calendar and charts. `boards/{
   back from today if today counts, otherwise from yesterday (today never
   breaks it). Days with no record are misses. Weekly misses are kept in `pastWeeks` but don't count toward streaks. The charts leave today out of
   averages and trends until it is over.
-- Late completion: the last `GRACE_DAYS` (3) days stay editable, so a few
+- Late completion: the last `GRACE_DAYS` (2) days stay editable, so a few
   days away can be filled in. `PastDays` (daily board) and the Insights
   calendar let you set progress on unfinished tasks with a slider (`PastProgress`, saved on release; 100% completes, `setPastProgress`), add tasks
   to a day (`addPastTasks`, usually "Already done"), or drop your routine
@@ -102,7 +102,7 @@ about 90 days of them are loaded for streaks, the calendar and charts. `boards/{
   into `board.meta.pastWeeks` (newest first, `MAX_PAST_WEEKS` = 12) before
   its tasks are dropped. No Firestore rules change is needed because it lives in
   the owner's board doc, which the buddy can already read. Last week is
-  editable for `WEEK_GRACE_DAYS` (Mon–Wed) via `setPastWeekProgress`,
+  editable for `WEEK_GRACE_DAYS` (Mon–Tue) via `setPastWeekProgress`,
   from the Weekly tab's catch-up card or the Insights "Weekly history" card.
   Weeks don't affect streaks.
 - Dropping a card on Completed sets `progress` to 100.
