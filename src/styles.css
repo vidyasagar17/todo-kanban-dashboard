@@ -2347,3 +2347,52 @@ button {
     flex-wrap: wrap;
   }
 }
+
+/* ---------- Weekly history ---------- */
+
+.weekly-card {
+  margin-top: 16px;
+}
+
+.weekly-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weekly-list > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.weekly-list summary {
+  display: grid;
+  grid-template-columns: minmax(120px, 170px) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.weekly-count {
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 36px;
+  text-align: right;
+}
+
+.weekly-list details > .calendar-tasks,
+.weekly-list details > .chart-note {
+  margin: 8px 0 2px 4px;
+}
+
+.weekly-list .calendar-tasks li {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.weekly-list .calendar-tasks li > span:first-child {
+  flex: 1;
+  min-width: 0;
+}

@@ -10,7 +10,7 @@ import {
   tasksUpTo,
 } from './storage.js';
 import { addDays, toLocalISO, todayLocalISO } from './dates.js';
-import { STREAK_DAYS, canEditDay, computeStreaks } from './streaks.js';
+import { STREAK_DAYS, canEditDay, canEditWeek, computeStreaks } from './streaks.js';
 
 export const HISTORY_DAYS = 7;
 
@@ -139,7 +139,7 @@ export function useSharedData(store, user) {
       );
       // The best run can be older than the loaded history, so keep the max.
       streak.best = Math.max(streak.best, r.meta.bestStreak ?? 0);
-      return { uid: b.uid, name: b.name, tasks: r.tasks, streak };
+      return { uid: b.uid, name: b.name, tasks: r.tasks, streak, pastWeeks: r.meta.pastWeeks ?? [] };
     })
     .sort((a, b) => (a.uid === uid ? -1 : b.uid === uid ? 1 : a.name.localeCompare(b.name)));
 
@@ -174,6 +174,19 @@ export function useSharedData(store, user) {
       const pct = items.length ? Math.round((completed / items.length) * 100) : 0;
       const { id, ...rest } = day; // `id` is added when reading; it isn't stored
       store.saveDay({ ...rest, items, completed, pct }).catch(setError);
+    },
+    // Same for last week: edits the saved week, not the current board.
+    completePastWeekTask(weekEnd, index) {
+      const weeks = rolled?.meta.pastWeeks ?? [];
+      const week = weeks.find((w) => w.weekEnd === weekEnd);
+      if (!week || !canEditWeek(weekEnd, todayISO) || week.items[index]?.status === 'completed') return;
+      const items = week.items.map((it, i) =>
+        i === index ? { ...it, status: 'completed', progress: 100 } : it
+      );
+      const completed = items.filter((it) => it.status === 'completed').length;
+      const pct = items.length ? Math.round((completed / items.length) * 100) : 0;
+      const pastWeeks = weeks.map((w) => (w === week ? { ...w, items, completed, pct } : w));
+      saveMine(rolled.tasks, { ...rolled.meta, pastWeeks });
     },
     addComment(boardUid, date, text) {
       store

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createTask, currentTasksFor, summarize } from './storage.js';
 import { useSharedData } from './useSharedData.js';
-import { addDays, dueDateFor, nextPeriodDueDateFor, toLocalISO, todayLocalISO } from './dates.js';
+import { addDays, dueDateFor, formatShortDate, nextPeriodDueDateFor, toLocalISO, todayLocalISO } from './dates.js';
 import Board from './components/Board.jsx';
 import StatsPanel from './components/StatsPanel.jsx';
 import TaskModal from './components/TaskModal.jsx';
@@ -12,8 +12,8 @@ import DayLog from './components/DayLog.jsx';
 import InsightsPanel from './components/InsightsPanel.jsx';
 import StreakBadge from './components/StreakBadge.jsx';
 import Celebration from './components/Celebration.jsx';
-import YesterdayCatchUp from './components/YesterdayCatchUp.jsx';
-import { MILESTONES, canEditDay } from './streaks.js';
+import CatchUp from './components/CatchUp.jsx';
+import { MILESTONES, STREAK_MIN_PCT, canEditDay, canEditWeek, countsForStreak, tasksNeeded } from './streaks.js';
 
 const BOARDS = [
   { id: 'daily', label: 'Day-to-day', statsLabel: 'today' },
@@ -109,6 +109,7 @@ function Dashboard({ store, user }) {
   const yesterday = canEditDay(yesterdayISO, todayLocalISO())
     ? data.days.find((d) => d.uid === user.uid && d.date === yesterdayISO)
     : null;
+  const lastWeek = me.pastWeeks?.find((w) => canEditWeek(w.weekEnd, todayLocalISO())) ?? null;
 
   // The demo lists both people even before the second one has a board.
   const members =
@@ -246,6 +247,7 @@ function Dashboard({ store, user }) {
           shown={shown}
           days={data.days}
           onCompletePast={isMine ? data.completePastTask : null}
+          onCompletePastWeek={isMine ? data.completePastWeekTask : null}
         />
       ) : (
         <>
@@ -259,8 +261,27 @@ function Dashboard({ store, user }) {
                 : 'Streak started!'}
             </p>
           )}
-          {isMine && view === 'daily' && (
-            <YesterdayCatchUp day={yesterday} onComplete={data.completePastTask} />
+          {isMine && view === 'daily' && yesterday && (
+            <CatchUp
+              title={`Yesterday · ${formatShortDate(yesterday.date)}`}
+              hint={
+                countsForStreak(yesterday)
+                  ? 'Finished something after midnight? Tick it off to update yesterday. These tasks don’t carry over to today.'
+                  : `Finish ${tasksNeeded(yesterday)} more to keep your streak alive (${STREAK_MIN_PCT}% counts). These tasks don’t carry over to today.`
+              }
+              record={yesterday}
+              id={yesterday.date}
+              onComplete={data.completePastTask}
+            />
+          )}
+          {isMine && view === 'weekly' && lastWeek && (
+            <CatchUp
+              title={`Last week · ending ${formatShortDate(lastWeek.weekEnd)}`}
+              hint="Finished something after the week ended? Tick it off to update last week. These tasks don’t carry over to this week."
+              record={lastWeek}
+              id={lastWeek.weekEnd}
+              onComplete={data.completePastWeekTask}
+            />
           )}
           <StatsPanel tasks={currentTasks} periodLabel={board.statsLabel} />
 

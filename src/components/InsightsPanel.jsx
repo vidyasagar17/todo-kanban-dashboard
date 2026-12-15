@@ -10,6 +10,7 @@ import MissedCalendar from './MissedCalendar.jsx';
 import Heatmap from './Heatmap.jsx';
 import BreakdownChart from './BreakdownChart.jsx';
 import HeadToHead from './HeadToHead.jsx';
+import WeeklyHistory from './WeeklyHistory.jsx';
 import { dayMap, breakdown, lastDates, niceMax } from './chartUtils.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -71,7 +72,7 @@ function WeekdayBars({ days, uid, span }) {
   );
 }
 
-export default function InsightsPanel({ members, shown, days, onCompletePast }) {
+export default function InsightsPanel({ members, shown, days, onCompletePast, onCompletePastWeek }) {
   const [span, setSpan] = useState(30);
   const { streak } = shown;
   const todayISO = todayLocalISO();
@@ -174,6 +175,7 @@ export default function InsightsPanel({ members, shown, days, onCompletePast }) 
         <MissedCalendar days={days} uid={shown.uid} name={shown.name} onCompletePast={onCompletePast} />
         <Heatmap days={days} uid={shown.uid} />
       </div>
+      <WeeklyHistory weeks={shown.pastWeeks ?? []} name={shown.name} onCompletePast={onCompletePastWeek} />
       </Section>
 
       <Section title="Breakdown" hint="What gets done, and who’s ahead">

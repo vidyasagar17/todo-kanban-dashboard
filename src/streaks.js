@@ -16,6 +16,15 @@ export function canEditDay(date, todayISO) {
   return date < todayISO && date >= oldest;
 }
 
+// Last week stays editable until this many days into the new week (Mon, Tue).
+export const WEEK_GRACE_DAYS = 2;
+
+// Can the week that ended on `weekEnd` still be updated on `todayISO`?
+export function canEditWeek(weekEnd, todayISO) {
+  const last = toLocalISO(addDays(new Date(`${weekEnd}T00:00:00`), WEEK_GRACE_DAYS));
+  return weekEnd < todayISO && todayISO <= last;
+}
+
 // A day counts toward the streak when it has tasks and enough are done.
 export function countsForStreak(day) {
   return Boolean(day?.total) && day.completed * 100 >= STREAK_MIN_PCT * day.total;

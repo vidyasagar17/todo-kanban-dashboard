@@ -49,11 +49,31 @@ export function currentMeta() {
   return { day: todayLocalISO(), weekEnd: dueDateFor('weekly', new Date()) };
 }
 
+// How many finished weeks are kept in `meta.pastWeeks`.
+export const MAX_PAST_WEEKS = 12;
+
+// Snapshot of the weekly board for the week ending `weekEnd`.
+export function weekRecord(tasks, weekEnd) {
+  const items = tasksUpTo(tasks, 'weekly', weekEnd).map(
+    ({ title, status, progress, notes, priority, routine }) => ({
+      title,
+      status,
+      progress,
+      notes: notes ?? '',
+      priority: priority ?? 'medium',
+      routine: Boolean(routine),
+    })
+  );
+  const { total, completed, pct } = summarize(items);
+  return { weekEnd, total, completed, pct, items };
+}
+
 // Boundary rollover: when a new day (daily board) or week (weekly board)
 // starts, routine tasks return to To-do with progress 0. One-off tasks from
 // the finished period leave the board whether or not they were completed —
 // nothing carries over. Missed ones live on in the daily history (see
 // missedSnapshot in useSharedData). One-offs scheduled for later stay.
+// A finished week is saved to meta.pastWeeks before its tasks are dropped.
 // Pure: returns { tasks, meta, changed }.
 export function applyRollover(tasks, meta) {
   const now = currentMeta();
@@ -76,7 +96,14 @@ export function applyRollover(tasks, meta) {
     }
   }
   // Spread keeps extra meta fields (e.g. bestStreak) across the boundary.
-  return { tasks: next, meta: { ...meta, ...now }, changed: true };
+  const nextMeta = { ...meta, ...now };
+  if (meta.weekEnd !== now.weekEnd) {
+    const record = weekRecord(tasks, meta.weekEnd);
+    const past = (meta.pastWeeks ?? []).filter((w) => w.weekEnd !== meta.weekEnd);
+    if (record.total) past.unshift(record);
+    nextMeta.pastWeeks = past.sort((a, b) => b.weekEnd.localeCompare(a.weekEnd)).slice(0, MAX_PAST_WEEKS);
+  }
+  return { tasks: next, meta: nextMeta, changed: true };
 }
 
 // Tasks that count toward a period ending at `cutoff` (future one-offs excluded).
