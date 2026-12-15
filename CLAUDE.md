@@ -43,6 +43,7 @@ both can see each other's progress and comment on each day.
 - `src/components/Celebration.jsx` — confetti + toast, fired from `App.jsx` on a secured streak day, perfect day or newly unlocked badge (only after the first full load)
 - `TrendChart`, `AddedCompletedChart`, `Heatmap`, `BreakdownChart`, `HeadToHead` (+ weekday bars and completed-per-day / streak-history bars in InsightsPanel) — the individual charts
 - `src/components/MissedCalendar.jsx` — month calendar; hover/tap a day to see what was done and missed
+- `src/components/YesterdayCatchUp.jsx` — yesterday's unfinished tasks with "Mark done" (within the grace window)
 - `src/components/StreakBadge.jsx` — flame + current streak (header and buddy cards)
 
 ## Data model
@@ -86,6 +87,13 @@ about 90 days of them are loaded for streaks, the calendar and charts. `boards/{
   breaks it). Days with no record are misses. Weekly-board misses are not
   tracked (only daily history exists). The charts leave today out of
   averages and trends until it is over.
+- Late completion: the previous day's history entry stays editable for
+  `GRACE_DAYS` (1). Unfinished tasks from yesterday show in
+  `YesterdayCatchUp` (daily board) and the Insights calendar with a
+  "Mark done" button (`completePastTask` in `useSharedData`). It edits the
+  history entry only; the task never returns to today's board. Older days
+  and buddies' days are read-only. At rollover the saved entry is refreshed
+  if the board had more tasks done than the entry.
 - Dropping a card on Completed sets `progress` to 100.
 - Setting the progress slider to 100 auto-moves the card to Completed.
 - Lowering a Completed card's slider below 100 moves it back to In Progress.

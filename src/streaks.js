@@ -6,6 +6,16 @@ export const MILESTONES = [3, 7, 14, 30, 60, 90];
 // A day extends the streak once this share of its daily tasks is completed.
 export const STREAK_MIN_PCT = 20;
 
+// A finished day stays editable for this many days, so a task done just
+// after midnight (or on the next visit) can still be ticked off.
+export const GRACE_DAYS = 1;
+
+// Can `date`'s record still be updated on `todayISO`? Only past days inside the grace window.
+export function canEditDay(date, todayISO) {
+  const oldest = toLocalISO(addDays(new Date(`${todayISO}T00:00:00`), -GRACE_DAYS));
+  return date < todayISO && date >= oldest;
+}
+
 // A day counts toward the streak when it has tasks and enough are done.
 export function countsForStreak(day) {
   return Boolean(day?.total) && day.completed * 100 >= STREAK_MIN_PCT * day.total;

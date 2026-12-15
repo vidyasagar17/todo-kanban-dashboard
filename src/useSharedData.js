@@ -10,7 +10,7 @@ import {
   tasksUpTo,
 } from './storage.js';
 import { addDays, toLocalISO, todayLocalISO } from './dates.js';
-import { STREAK_DAYS, computeStreaks } from './streaks.js';
+import { STREAK_DAYS, canEditDay, computeStreaks } from './streaks.js';
 
 export const HISTORY_DAYS = 7;
 
@@ -91,9 +91,16 @@ export function useSharedData(store, user) {
   useEffect(() => {
     if (!rolled?.changed || !days) return;
     const date = mine?.meta?.day;
-    if (date && date !== rolled.meta.day && !days.some((d) => d.uid === uid && d.date === date)) {
+    if (date && date !== rolled.meta.day) {
       const tasks = tasksUpTo(normalizeTasks(mine.tasks), 'daily', date);
-      if (tasks.length) store.saveDay(dayRecord(uid, date, tasks)).catch(setError);
+      const record = dayRecord(uid, date, tasks);
+      const existing = days.find((d) => d.uid === uid && d.date === date);
+      // The saved entry can lag the board (e.g. the tab closed right after the
+      // last task was ticked), so keep whichever has more done.
+      if (tasks.length && (!existing || record.completed > existing.completed)) {
+        record.added = Math.max(record.added, existing?.added ?? 0);
+        store.saveDay(record).catch(setError);
+      }
     }
     saveMine(rolled.tasks, rolled.meta);
   });
@@ -154,6 +161,19 @@ export function useSharedData(store, user) {
     comments,
     updateTasks(fn) {
       if (rolled) saveMine(fn(rolled.tasks), rolled.meta);
+    },
+    // Tick off a task on a day that just ended. Edits that day's history
+    // entry only: the task does not come back onto today's board.
+    completePastTask(date, index) {
+      const day = days?.find((d) => d.uid === uid && d.date === date);
+      if (!day || !canEditDay(date, todayISO) || day.items[index]?.status === 'completed') return;
+      const items = day.items.map((it, i) =>
+        i === index ? { ...it, status: 'completed', progress: 100 } : it
+      );
+      const completed = items.filter((it) => it.status === 'completed').length;
+      const pct = items.length ? Math.round((completed / items.length) * 100) : 0;
+      const { id, ...rest } = day; // `id` is added when reading; it isn't stored
+      store.saveDay({ ...rest, items, completed, pct }).catch(setError);
     },
     addComment(boardUid, date, text) {
       store

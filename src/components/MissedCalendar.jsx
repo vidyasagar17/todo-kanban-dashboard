@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addDays, formatShortDate, toLocalISO, todayLocalISO } from '../dates.js';
-import { STREAK_DAYS, STREAK_MIN_PCT, dayStatus } from '../streaks.js';
+import { STREAK_DAYS, STREAK_MIN_PCT, canEditDay, dayStatus } from '../streaks.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATUS_TEXT = {
@@ -13,7 +13,7 @@ const STATUS_TEXT = {
 // Month calendar of one person's daily history. Point at (or tap) a day to
 // see what was done and what was missed. Missed tasks don't carry over to
 // the next day, so this is where they stay visible.
-export default function MissedCalendar({ days, uid, name }) {
+export default function MissedCalendar({ days, uid, name, onCompletePast }) {
   const todayISO = todayLocalISO();
   const today = new Date(`${todayISO}T00:00:00`);
   const oldest = addDays(today, -(STREAK_DAYS - 1));
@@ -38,7 +38,8 @@ export default function MissedCalendar({ days, uid, name }) {
   const shownDate = hover ?? selected;
   const day = byDate.get(shownDate);
   const items = day?.items ?? [];
-  const missed = items.filter((i) => i.status !== 'completed');
+  const editable = Boolean(onCompletePast) && canEditDay(shownDate, todayISO);
+  const missed = items.map((t, index) => ({ ...t, index })).filter((t) => t.status !== 'completed');
   const done = items.filter((i) => i.status === 'completed');
   const isToday = shownDate === todayISO;
   const statusFor = (date) => {
@@ -128,10 +129,20 @@ export default function MissedCalendar({ days, uid, name }) {
                 <>
                   <p className="calendar-group is-missed">{isToday ? 'Still to do' : 'Missed'}</p>
                   <ul className="calendar-tasks">
-                    {missed.map((t, i) => (
-                      <li key={i}>
+                    {missed.map((t) => (
+                      <li key={t.index}>
                         <span>{t.title}</span>
                         <span className="calendar-pct">{t.progress}%</span>
+                        {editable && (
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm calendar-complete"
+                            onClick={() => onCompletePast(shownDate, t.index)}
+                            aria-label={`Mark “${t.title}” done`}
+                          >
+                            ✓ Mark done
+                          </button>
+                        )}
                         <span className="mini-bar" aria-hidden="true">
                           <span style={{ width: `${t.progress}%` }} />
                         </span>
@@ -139,6 +150,9 @@ export default function MissedCalendar({ days, uid, name }) {
                       </li>
                     ))}
                   </ul>
+                  {editable && (
+                    <p className="calendar-edit-hint">Yesterday can still be updated. Older days are locked.</p>
+                  )}
                 </>
               )}
               {done.length > 0 && (

@@ -71,7 +71,7 @@ function WeekdayBars({ days, uid, span }) {
   );
 }
 
-export default function InsightsPanel({ members, shown, days }) {
+export default function InsightsPanel({ members, shown, days, onCompletePast }) {
   const [span, setSpan] = useState(30);
   const { streak } = shown;
   const todayISO = todayLocalISO();
@@ -171,7 +171,7 @@ export default function InsightsPanel({ members, shown, days }) {
       </div>
 
       <div className="insight-split">
-        <MissedCalendar days={days} uid={shown.uid} name={shown.name} />
+        <MissedCalendar days={days} uid={shown.uid} name={shown.name} onCompletePast={onCompletePast} />
         <Heatmap days={days} uid={shown.uid} />
       </div>
       </Section>
