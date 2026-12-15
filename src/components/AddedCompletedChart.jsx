@@ -77,7 +77,7 @@ export default function AddedCompletedChart({ days, uid, span }) {
       />
       {!tracked && (
         <p className="chart-note">
-          Collecting data — “added” counts are recorded from today onward.
+          🌱 Collecting data — “added” counts are recorded from today onward.
         </p>
       )}
     </ChartCard>

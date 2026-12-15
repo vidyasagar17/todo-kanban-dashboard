@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createTask, currentTasksFor, summarize } from './storage.js';
 import { useSharedData } from './useSharedData.js';
 import { dueDateFor, nextPeriodDueDateFor } from './dates.js';
@@ -11,6 +11,8 @@ import BuddyBar from './components/BuddyBar.jsx';
 import DayLog from './components/DayLog.jsx';
 import InsightsPanel from './components/InsightsPanel.jsx';
 import StreakBadge from './components/StreakBadge.jsx';
+import Celebration from './components/Celebration.jsx';
+import { MILESTONES } from './streaks.js';
 
 const BOARDS = [
   { id: 'daily', label: 'Day-to-day', statsLabel: 'today' },
@@ -53,6 +55,30 @@ function Dashboard({ store, user }) {
   const [viewingUid, setViewingUid] = useState(user.uid);
   const [modal, setModal] = useState(null); // null | { task? }
   const [confirmDelete, setConfirmDelete] = useState(null); // task | null
+  const [celebration, setCelebration] = useState(null); // { id, text } | null
+
+  // Celebrate when my streak day is secured, a perfect day lands or a badge
+  // unlocks. Only reacts to changes after the first full load.
+  const meNow = data.members.find((m) => m.uid === user.uid);
+  const myStreak = meNow?.streak;
+  const myTodayAll = meNow ? summarize(currentTasksFor(meNow.tasks, 'daily')) : null;
+  const perfectNow = Boolean(myTodayAll?.total) && myTodayAll.completed === myTodayAll.total;
+  const loaded = data.ready && data.daysReady && Boolean(myStreak);
+  const prevRef = useRef(null);
+  useEffect(() => {
+    if (!loaded) return;
+    const prev = prevRef.current;
+    prevRef.current = { done: myStreak.todayDone, current: myStreak.current, perfect: perfectNow };
+    if (!prev) return;
+    const badge = MILESTONES.find((m) => prev.current < m && myStreak.current >= m);
+    let text = null;
+    if (badge) text = `🏅 ${badge}-day streak badge unlocked!`;
+    else if (!prev.perfect && perfectNow) text = '🎉 Perfect day — every task done!';
+    else if (!prev.done && myStreak.todayDone) {
+      text = myStreak.current > 1 ? `🔥 ${myStreak.current}-day streak!` : '🔥 Streak started!';
+    }
+    if (text) setCelebration({ id: Date.now(), text });
+  }, [loaded, myStreak?.todayDone, myStreak?.current, perfectNow]);
 
   if (data.error) {
     return (
@@ -149,17 +175,17 @@ function Dashboard({ store, user }) {
     <div className="app">
       <header className="app-header">
         <div>
-          <h1>
-            {store.mode === 'solo' ? 'Task Dashboard' : 'Study Buddy Dashboard'}
+          <h1>{store.mode === 'solo' ? 'Task Dashboard' : 'Study Buddy Dashboard'}</h1>
+          <div className="app-subline">
+            <p className="app-date">
+              {new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </p>
             <StreakBadge streak={me.streak} />
-          </h1>
-          <p className="app-date">
-            {new Date().toLocaleDateString('en-US', {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </p>
+          </div>
         </div>
         <div className="header-actions">
           <div className="tabs" role="tablist">
@@ -258,6 +284,10 @@ function Dashboard({ store, user }) {
             onDeleteComment={data.deleteComment}
           />
         </>
+      )}
+
+      {celebration && (
+        <Celebration key={celebration.id} text={celebration.text} onDone={() => setCelebration(null)} />
       )}
 
       {modal && (

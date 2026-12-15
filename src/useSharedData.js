@@ -147,6 +147,7 @@ export function useSharedData(store, user) {
 
   return {
     ready: Boolean(rolled),
+    daysReady: days !== null,
     error,
     members,
     days: days ?? [],

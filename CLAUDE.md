@@ -37,8 +37,10 @@ both can see each other's progress and comment on each day.
 - `src/components/DayLog.jsx` — last 7 days per person with comment threads
 - `src/components/StatsPanel.jsx` — infographics: completion ring, average progress, per-column counts
 - `src/components/InsightsPanel.jsx` — Insights tab: tiles, milestone badges, 7/30/90-day range switch; lays out the charts
-- `src/components/chartUtils.js` — shared chart helpers (date ranges, colours, `breakdown`)
-- `src/components/ChartCard.jsx`, `LineChart.jsx`, `BarChart.jsx` — generic hand-built SVG chart pieces
+- `src/components/chartUtils.js` — shared chart helpers (date ranges, colours, `breakdown`, `useChartHover`, `useMeasuredWidth`)
+- `src/components/ChartCard.jsx`, `LineChart.jsx`, `BarChart.jsx`, `ChartTooltip.jsx` — generic hand-built SVG chart pieces. Charts measure their container and draw at real pixel width (readable on phones); hover shows a crosshair tooltip
+- `src/components/StreakHero.jsx` — Insights headline card: flame, ring toward the next badge, status, medal badges
+- `src/components/Celebration.jsx` — confetti + toast, fired from `App.jsx` on a secured streak day, perfect day or newly unlocked badge (only after the first full load)
 - `TrendChart`, `AddedCompletedChart`, `Heatmap`, `BreakdownChart`, `HeadToHead` (+ weekday bars and completed-per-day / streak-history bars in InsightsPanel) — the individual charts
 - `src/components/MissedCalendar.jsx` — month calendar; hover/tap a day to see what was done and missed
 - `src/components/StreakBadge.jsx` — flame + current streak (header and buddy cards)

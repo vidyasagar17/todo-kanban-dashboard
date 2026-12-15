@@ -5,7 +5,7 @@ export default function BreakdownChart({ title, groups, tracked, note }) {
   return (
     <ChartCard title={title}>
       {!tracked ? (
-        <p className="chart-note">Collecting data — recorded from today onward.</p>
+        <p className="chart-note">🌱 Collecting data — recorded from today onward.</p>
       ) : (
         <ul className="breakdown">
           {groups.map(({ label, done, total }) => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addDays, formatShortDate, toLocalISO, todayLocalISO } from '../dates.js';
-import { STREAK_DAYS, STREAK_MIN_PCT, countsForStreak, dayStatus } from '../streaks.js';
+import { STREAK_DAYS, STREAK_MIN_PCT, dayStatus } from '../streaks.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATUS_TEXT = {
@@ -41,6 +41,12 @@ export default function MissedCalendar({ days, uid, name }) {
   const missed = items.filter((i) => i.status !== 'completed');
   const done = items.filter((i) => i.status === 'completed');
   const isToday = shownDate === todayISO;
+  const statusFor = (date) => {
+    if (date > todayISO) return 'none';
+    const st = dayStatus(byDate.get(date));
+    return date === todayISO && st === 'missed' ? 'none' : st; // today is still in progress
+  };
+  const shownStatus = statusFor(shownDate);
 
   return (
     <div className="chart-card calendar-card">
@@ -70,8 +76,7 @@ export default function MissedCalendar({ days, uid, name }) {
             {cells.map((date, i) => {
               if (!date) return <span key={`gap-${i}`} />;
               const future = date > todayISO;
-              let status = future ? 'none' : dayStatus(byDate.get(date));
-              if (date === todayISO && status === 'missed') status = 'none'; // still in progress
+              const status = future ? 'none' : statusFor(date);
               return (
                 <button
                   key={date}
@@ -107,13 +112,18 @@ export default function MissedCalendar({ days, uid, name }) {
             {isToday ? 'Today' : formatShortDate(shownDate)} · {name}
           </h4>
           {!items.length ? (
-            <p className="day-empty">No daily tasks recorded.</p>
+            <p className="chart-note">🌱 Nothing recorded for this day.</p>
           ) : (
             <>
-              <p className="calendar-summary">
-                {day.completed} of {day.total} done
-                {!isToday && (countsForStreak(day) ? ' · streak day ✓' : ' · no streak')}
-              </p>
+              <div className="calendar-status">
+                <span className={`status-chip is-${shownStatus}`}>{STATUS_TEXT[shownStatus]}</span>
+                <span className="calendar-summary">
+                  {day.completed} of {day.total} done
+                </span>
+              </div>
+              <div className="bar calendar-bar">
+                <div className="bar-fill" style={{ width: `${Math.round((day.completed / day.total) * 100)}%` }} />
+              </div>
               {missed.length > 0 && (
                 <>
                   <p className="calendar-group is-missed">{isToday ? 'Still to do' : 'Missed'}</p>
@@ -122,6 +132,9 @@ export default function MissedCalendar({ days, uid, name }) {
                       <li key={i}>
                         <span>{t.title}</span>
                         <span className="calendar-pct">{t.progress}%</span>
+                        <span className="mini-bar" aria-hidden="true">
+                          <span style={{ width: `${t.progress}%` }} />
+                        </span>
                         {t.notes && <p className="calendar-note">{t.notes}</p>}
                       </li>
                     ))}

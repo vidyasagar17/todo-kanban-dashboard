@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { addDays, toLocalISO, todayLocalISO } from '../dates.js';
 
 export const SERIES_COLORS = ['var(--accent)', 'var(--green)', 'var(--amber)'];
@@ -37,4 +38,38 @@ export function breakdown(days, uid, span, keyOf, groups) {
     }
   }
   return { groups: Object.values(acc), tracked };
+}
+
+// Which data index is under the pointer, for hover tooltips. `toIndex` maps a
+// x position in viewBox units to an index (or null). Works for mouse and touch.
+export function useChartHover(viewW, toIndex) {
+  const [idx, setIdx] = useState(null);
+  return {
+    idx,
+    handlers: {
+      onPointerMove(e) {
+        const box = e.currentTarget.getBoundingClientRect();
+        const x = ((e.clientX - box.left) / box.width) * viewW;
+        setIdx(toIndex(x));
+      },
+      onPointerLeave: () => setIdx(null),
+    },
+  };
+}
+
+// Tracks an element's pixel width so charts can draw at their real size
+// (text stays readable on phones instead of scaling down with the SVG).
+export function useMeasuredWidth(fallback = 1000) {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(fallback);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const update = () => setWidth(Math.max(280, Math.round(el.clientWidth)));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width];
 }
