@@ -10,13 +10,14 @@ export default function UpcomingSection({
   onEdit,
   onDelete,
   readOnly,
+  className = '',
 }) {
   const nextLabel = board === 'daily' ? 'Schedule for tomorrow' : 'Plan for next week';
   const moveLabel = board === 'daily' ? 'Move to today' : 'Move to this week';
   const tomorrow = tomorrowLocalISO();
 
   return (
-    <section className="upcoming-section">
+    <section className={`upcoming-section tile ${className}`}>
       <div className="upcoming-header">
         <div className="upcoming-title-wrap">
           <h2>Upcoming</h2>

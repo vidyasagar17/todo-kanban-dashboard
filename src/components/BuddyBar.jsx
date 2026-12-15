@@ -18,9 +18,9 @@ function Meter({ label, tasks }) {
   );
 }
 
-export default function BuddyBar({ members, myUid, viewingUid, onView }) {
+export default function BuddyBar({ members, myUid, viewingUid, onView, className = '' }) {
   return (
-    <section className="buddy-bar" aria-label="Study buddies">
+    <section className={`buddy-bar ${className}`} aria-label="Study buddies">
       {members.map((m) => (
         <button
           key={m.uid}

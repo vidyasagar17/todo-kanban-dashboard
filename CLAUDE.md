@@ -44,7 +44,8 @@ both can see each other's progress and comment on each day.
 - `TrendChart`, `AddedCompletedChart`, `Heatmap`, `BreakdownChart`, `HeadToHead` (+ weekday bars and completed-per-day / streak-history bars in InsightsPanel) — the individual charts
 - `src/components/MissedCalendar.jsx` — month calendar; hover/tap a day to see what was done and missed
 - `src/components/PastDays.jsx` / `PastTaskForm.jsx` — daily-board catch-up for the last 3 days and the add-a-past-task form (also used in the calendar)
-- `src/components/CatchUp.jsx` — last week's unfinished tasks with "Mark done" (Weekly tab)
+- `src/components/CatchUp.jsx` — last week's unfinished tasks with progress sliders (Weekly tab); `PastProgress.jsx` — the slider + Done control used by all catch-up views
+- `src/components/StreakTile.jsx` — Day/Week bento tile: streak number, last-7-days dots, next-step message
 - `src/components/WeeklyHistory.jsx` — Insights card listing recent finished weeks and what was missed
 - `src/components/StreakBadge.jsx` — flame + current streak (header and buddy cards)
 
@@ -116,3 +117,18 @@ about 90 days of them are loaded for streaks, the calendar and charts. `boards/{
 - Functional components with hooks only.
 - Shared data comes from `useSharedData`; passed down via props (no context/state library at this size).
 - CSS classes are kebab-case, prefixed by component (e.g. `.task-card`, `.stats-panel`).
+
+## Layout (bento)
+
+- Day/Week pages are a 12-column CSS grid (`.bento` in `App.jsx`): Today
+  tile (`StatsPanel`, 5) + `StreakTile` (3) + people switcher (`BuddyBar`,
+  4), then the board (8) beside a rail (4: Catch up, Upcoming), then the
+  check-in (12). Insights uses `.insight-top` and a 12-column
+  `.insight-section-body`; wrap a chart in `<div className="span-N">` to size it.
+- Everything is a `.tile` (shared surface, border, radius via `--radius-tile`).
+  The bento rules are the last section of `styles.css` and override the base
+  rules above them, so edit there first.
+- ≤1100px the grid reflows to wider spans, ≤700px to one column. ≤640px the
+  tabs become a fixed bottom nav and the header stops being sticky.
+- Catch up (`PastDays`) is collapsed to a one-line summary by default so the
+  board stays first.

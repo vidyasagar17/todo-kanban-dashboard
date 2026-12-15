@@ -1,7 +1,7 @@
 const RADIUS = 44;
 const CIRC = 2 * Math.PI * RADIUS;
 
-export default function StatsPanel({ tasks, periodLabel }) {
+export default function StatsPanel({ tasks, periodLabel, className = '' }) {
   const total = tasks.length;
   const counts = {
     todo: tasks.filter((t) => t.status === 'todo').length,
@@ -14,7 +14,11 @@ export default function StatsPanel({ tasks, periodLabel }) {
     : 0;
 
   return (
-    <section className="stats-panel">
+    <section className={`tile stats-panel ${className}`}>
+      <div className="tile-head">
+        <span className="tile-label">{periodLabel === 'today' ? 'Today' : 'This week'}</span>
+        <span className="tile-sub">{avgProgress}% average progress</span>
+      </div>
       <div className="stats-ring-wrap">
         <svg className="stats-ring" viewBox="0 0 100 100" role="img" aria-label={`${completionPct}% of tasks completed ${periodLabel}`}>
           <circle className="ring-track" cx="50" cy="50" r={RADIUS} />

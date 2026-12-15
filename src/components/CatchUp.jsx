@@ -10,7 +10,7 @@ export default function CatchUp({ title, hint, record, id, onProgress }) {
   if (!open.length) return null;
 
   return (
-    <section className="catchup" aria-label={title}>
+    <section className="tile catchup" aria-label={title}>
       <div className="catchup-head">
         <h2>{title}</h2>
         <span className="catchup-summary">

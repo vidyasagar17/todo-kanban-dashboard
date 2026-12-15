@@ -12,6 +12,7 @@ import DayLog from './components/DayLog.jsx';
 import InsightsPanel from './components/InsightsPanel.jsx';
 import StreakBadge from './components/StreakBadge.jsx';
 import Celebration from './components/Celebration.jsx';
+import StreakTile from './components/StreakTile.jsx';
 import CatchUp from './components/CatchUp.jsx';
 import PastDays from './components/PastDays.jsx';
 import { MILESTONES, canEditWeek } from './streaks.js';
@@ -104,7 +105,6 @@ function Dashboard({ store, user }) {
   const activeBoard = view === 'insights' ? 'daily' : view;
   const me = data.members.find((m) => m.uid === user.uid);
   const tasks = me.tasks;
-  const myToday = summarize(currentTasksFor(me.tasks, 'daily'));
   const setTasks = data.updateTasks;
   const lastWeek = me.pastWeeks?.find((w) => canEditWeek(w.weekEnd, todayLocalISO())) ?? null;
 
@@ -118,6 +118,7 @@ function Dashboard({ store, user }) {
   const shown =
     members.find((m) => m.uid === viewingUid) ?? members.find((m) => m.uid === user.uid);
   const isMine = shown.uid === user.uid;
+  const shownToday = summarize(currentTasksFor(shown.tasks, 'daily'));
 
   const periodCutoff = dueDateFor(activeBoard, new Date());
   const currentTasks = currentTasksFor(shown.tasks, activeBoard);
@@ -225,88 +226,102 @@ function Dashboard({ store, user }) {
         </div>
       </header>
 
-      {store.mode !== 'solo' && (
-        <BuddyBar
-          members={members}
-          myUid={user.uid}
-          viewingUid={shown.uid}
-          onView={setViewingUid}
-        />
-      )}
-
       {!isMine && (
         <p className="viewing-note">You’re viewing {shown.name}’s board (read-only).</p>
       )}
 
       {view === 'insights' ? (
-        <InsightsPanel
-          members={members}
-          shown={shown}
-          days={data.days}
-          onProgress={isMine ? data.setPastProgress : null}
-          onWeekProgress={isMine ? data.setPastWeekProgress : null}
-          onAddPast={isMine ? data.addPastTasks : null}
-          onAddPastRoutines={isMine ? data.addPastRoutines : null}
-          routineCount={data.routineCount}
-        />
-      ) : (
         <>
-          {isMine && view === 'daily' && me.streak.todayDone && (
-            <p className="perfect-day">
-              {myToday.completed === myToday.total
-                ? '🎉 Perfect day — every task done. '
-                : '🔥 Streak day secured. Finish the rest for a perfect day. '}
-              {me.streak.current > 1
-                ? `That’s ${me.streak.current} days in a row.`
-                : 'Streak started!'}
-            </p>
-          )}
-          {isMine && view === 'daily' && (
-            <PastDays
-              days={data.days.filter((d) => d.uid === user.uid)}
-              todayISO={todayLocalISO()}
-              routineCount={data.routineCount}
-              onProgress={data.setPastProgress}
-              onAdd={data.addPastTasks}
-              onAddRoutines={data.addPastRoutines}
+          {store.mode !== 'solo' && (
+            <BuddyBar
+              className="buddy-strip"
+              members={members}
+              myUid={user.uid}
+              viewingUid={shown.uid}
+              onView={setViewingUid}
             />
           )}
-          {isMine && view === 'weekly' && lastWeek && (
-            <CatchUp
-              title={`Last week · ending ${formatShortDate(lastWeek.weekEnd)}`}
-              hint="Finished something after the week ended? Update it to fix last week. These tasks don’t carry over to this week."
-              record={lastWeek}
-              id={lastWeek.weekEnd}
-              onProgress={data.setPastWeekProgress}
+          <InsightsPanel
+            members={members}
+            shown={shown}
+            days={data.days}
+            onProgress={isMine ? data.setPastProgress : null}
+            onWeekProgress={isMine ? data.setPastWeekProgress : null}
+            onAddPast={isMine ? data.addPastTasks : null}
+            onAddPastRoutines={isMine ? data.addPastRoutines : null}
+            routineCount={data.routineCount}
+          />
+        </>
+      ) : (
+        <main className={`bento ${store.mode === 'solo' ? 'is-solo' : ''}`}>
+          <StatsPanel className="bento-today" tasks={currentTasks} periodLabel={board.statsLabel} />
+          <StreakTile
+            className="bento-streak"
+            streak={shown.streak}
+            days={data.days}
+            uid={shown.uid}
+            mine={isMine}
+            perfect={shownToday.total > 0 && shownToday.completed === shownToday.total}
+          />
+          {store.mode !== 'solo' && (
+            <BuddyBar
+              className="bento-people"
+              members={members}
+              myUid={user.uid}
+              viewingUid={shown.uid}
+              onView={setViewingUid}
             />
           )}
-          <StatsPanel tasks={currentTasks} periodLabel={board.statsLabel} />
 
-          <Board
-            tasks={currentTasks}
-            onMove={moveTask}
-            onEdit={(task) => setModal({ task })}
-            onDelete={requestDelete}
-            onProgress={setProgress}
-            readOnly={!isMine}
-          />
+          <div className="bento-board">
+            <Board
+              tasks={currentTasks}
+              onMove={moveTask}
+              onEdit={(task) => setModal({ task })}
+              onDelete={requestDelete}
+              onProgress={setProgress}
+              readOnly={!isMine}
+            />
+          </div>
 
-          <UpcomingSection
-            tasks={upcomingTasks}
-            board={activeBoard}
-            onPlanNext={() =>
-              setModal({
-                defaultRoutine: false,
-                defaultDueDate: nextPeriodDueDateFor(activeBoard),
-              })
-            }
-            onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
-            onEdit={(task) => setModal({ task })}
-            onDelete={requestDelete}
-            readOnly={!isMine}
-          />
+          <aside className="bento-rail">
+            {isMine && view === 'daily' && (
+              <PastDays
+                days={data.days.filter((d) => d.uid === user.uid)}
+                todayISO={todayLocalISO()}
+                routineCount={data.routineCount}
+                onProgress={data.setPastProgress}
+                onAdd={data.addPastTasks}
+                onAddRoutines={data.addPastRoutines}
+              />
+            )}
+            {isMine && view === 'weekly' && lastWeek && (
+              <CatchUp
+                title={`Last week · ending ${formatShortDate(lastWeek.weekEnd)}`}
+                hint="Finished something after the week ended? Update it to fix last week. These tasks don’t carry over to this week."
+                record={lastWeek}
+                id={lastWeek.weekEnd}
+                onProgress={data.setPastWeekProgress}
+              />
+            )}
+            <UpcomingSection
+              tasks={upcomingTasks}
+              board={activeBoard}
+              onPlanNext={() =>
+                setModal({
+                  defaultRoutine: false,
+                  defaultDueDate: nextPeriodDueDateFor(activeBoard),
+                })
+              }
+              onMoveToCurrent={(id) => patchTask(id, { dueDate: periodCutoff })}
+              onEdit={(task) => setModal({ task })}
+              onDelete={requestDelete}
+              readOnly={!isMine}
+            />
+          </aside>
 
           <DayLog
+            className="bento-log"
             members={members}
             myUid={user.uid}
             days={data.days}
@@ -314,7 +329,7 @@ function Dashboard({ store, user }) {
             onComment={data.addComment}
             onDeleteComment={data.deleteComment}
           />
-        </>
+        </main>
       )}
 
       {celebration && (

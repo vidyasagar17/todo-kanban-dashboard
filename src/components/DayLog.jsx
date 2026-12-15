@@ -30,7 +30,7 @@ function CommentForm({ placeholder, onSubmit }) {
   );
 }
 
-export default function DayLog({ members, myUid, days, comments, onComment, onDeleteComment }) {
+export default function DayLog({ members, myUid, days, comments, onComment, onDeleteComment, className = '' }) {
   const today = todayLocalISO();
   const [picked, setPicked] = useState(null); // null = follow today
   const dates = Array.from({ length: HISTORY_DAYS }, (_, i) =>
@@ -40,7 +40,7 @@ export default function DayLog({ members, myUid, days, comments, onComment, onDe
   const dayOf = (uid, date) => days.find((d) => d.uid === uid && d.date === date);
 
   return (
-    <section className="day-log">
+    <section className={`day-log tile ${className}`}>
       <h2>Daily check-in</h2>
 
       <div className="day-strip">

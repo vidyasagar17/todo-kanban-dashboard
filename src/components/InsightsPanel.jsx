@@ -110,6 +110,7 @@ export default function InsightsPanel({
 
   return (
     <section className="insights">
+      <div className="insight-top">
       <StreakHero streak={streak} />
 
       <div className="insight-tiles">
@@ -130,6 +131,7 @@ export default function InsightsPanel({
           <strong className="tile-value">{tasksDone}</strong>
           <span className="tile-sub">daily tasks, last {span} days</span>
         </div>
+      </div>
       </div>
 
       <div className="insights-toolbar">
@@ -152,13 +154,12 @@ export default function InsightsPanel({
       </div>
 
       <Section title="Progress" hint="How your days are going">
-      <TrendChart members={members} days={days} span={span} />
-      <AddedCompletedChart days={days} uid={shown.uid} span={span} />
+      <div className="span-7"><TrendChart members={members} days={days} span={span} /></div>
+      <div className="span-5"><AddedCompletedChart days={days} uid={shown.uid} span={span} /></div>
       </Section>
 
       <Section title="Habits" hint="Consistency and streaks">
-      <div className="insight-split is-even">
-        <ChartCard title="Tasks completed per day">
+        <div className="span-6"><ChartCard title="Tasks completed per day">
           <BarChart
             dates={dates}
             values={completedVals}
@@ -167,8 +168,8 @@ export default function InsightsPanel({
             noun="completed"
             label={`Tasks completed per day over the last ${span} days`}
           />
-        </ChartCard>
-        <ChartCard title="Streak history">
+        </ChartCard></div>
+        <div className="span-6"><ChartCard title="Streak history">
           <BarChart
             dates={dates}
             values={streakVals}
@@ -177,11 +178,9 @@ export default function InsightsPanel({
             noun="day streak"
             label={`Streak length over the last ${span} days`}
           />
-        </ChartCard>
-      </div>
+        </ChartCard></div>
 
-      <div className="insight-split">
-        <MissedCalendar
+        <div className="span-7"><MissedCalendar
           days={days}
           uid={shown.uid}
           name={shown.name}
@@ -189,19 +188,16 @@ export default function InsightsPanel({
           onAddPast={onAddPast}
           onAddPastRoutines={onAddPastRoutines}
           routineCount={routineCount}
-        />
-        <Heatmap days={days} uid={shown.uid} />
-      </div>
-      <WeeklyHistory weeks={shown.pastWeeks ?? []} name={shown.name} onProgress={onWeekProgress} />
+        /></div>
+        <div className="span-5"><Heatmap days={days} uid={shown.uid} /></div>
+        <div className="span-12"><WeeklyHistory weeks={shown.pastWeeks ?? []} name={shown.name} onProgress={onWeekProgress} /></div>
       </Section>
 
       <Section title="Breakdown" hint="What gets done, and who’s ahead">
-      <div className="insight-split is-even">
-        <BreakdownChart title="Completion by priority" groups={priority.groups} tracked={priority.tracked} />
-        <BreakdownChart title="Routine vs one-off" groups={type.groups} tracked={type.tracked} />
-        <WeekdayBars days={days} uid={shown.uid} span={span} />
-        {members.length > 1 && <HeadToHead members={members} days={days} />}
-      </div>
+        <div className="span-4"><BreakdownChart title="Completion by priority" groups={priority.groups} tracked={priority.tracked} /></div>
+        <div className="span-4"><BreakdownChart title="Routine vs one-off" groups={type.groups} tracked={type.tracked} /></div>
+        <div className="span-4"><WeekdayBars days={days} uid={shown.uid} span={span} /></div>
+        {members.length > 1 && <div className="span-12"><HeadToHead members={members} days={days} /></div>}
       </Section>
     </section>
   );

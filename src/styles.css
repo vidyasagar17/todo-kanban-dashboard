@@ -2554,3 +2554,597 @@ button {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* =====================================================================
+   Bento layer: tokens, tiles and grid. Loaded last, so it refines the
+   base styles above. Layout lives in .bento (Day/Week) and in
+   .insight-top / .insight-section-body (Insights).
+   ===================================================================== */
+
+:root {
+  --bg: #0a0c11;
+  --surface: #11151c;
+  --surface-2: #171c25;
+  --surface-3: #262d3a;
+  --border: rgba(255, 255, 255, 0.075);
+  --accent-2: #a78bfa;
+  --radius-tile: 20px;
+  --gap: 16px;
+  --shadow-tile: 0 1px 0 rgba(255, 255, 255, 0.045) inset, 0 14px 30px -18px rgba(0, 0, 0, 0.7);
+}
+
+body {
+  background:
+    radial-gradient(900px 480px at 88% -8%, rgba(124, 154, 255, 0.13), transparent),
+    radial-gradient(800px 480px at -8% 108%, rgba(167, 139, 250, 0.07), transparent),
+    var(--bg);
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  max-width: 1280px;
+  padding-top: 0;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+/* ----- Tile primitive ----- */
+
+.tile,
+.insight-tile,
+.chart-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 46%), var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-tile);
+  transition: border-color 0.2s;
+}
+
+.tile:hover,
+.insight-tile:hover,
+.chart-card:hover {
+  border-color: rgba(255, 255, 255, 0.13);
+}
+
+.tile {
+  padding: 20px;
+}
+
+.tile-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tile-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* ----- Sticky glass header ----- */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin-bottom: 22px;
+  padding: 14px 0;
+}
+
+.app-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: rgba(10, 12, 17, 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header h1 {
+  font-size: 22px;
+}
+
+.tabs {
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-tile);
+}
+
+.tab {
+  border-radius: 10px;
+}
+
+.tab.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #0b0d12;
+  box-shadow: 0 6px 18px -6px rgba(124, 154, 255, 0.6);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 8px 22px -10px rgba(124, 154, 255, 0.8);
+}
+
+.insights-toolbar {
+  top: 78px;
+}
+
+/* ----- Day / Week bento grid ----- */
+
+.bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: stretch;
+}
+
+.bento > * {
+  margin: 0;
+  animation: tile-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.bento > :nth-child(2) { animation-delay: 0.05s; }
+.bento > :nth-child(3) { animation-delay: 0.1s; }
+.bento > :nth-child(4) { animation-delay: 0.15s; }
+.bento > :nth-child(5) { animation-delay: 0.2s; }
+.bento > :nth-child(6) { animation-delay: 0.25s; }
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+.bento-today { grid-column: span 5; }
+.bento-streak { grid-column: span 3; }
+.bento-people { grid-column: span 4; }
+.bento.is-solo .bento-today { grid-column: span 7; }
+.bento.is-solo .bento-streak { grid-column: span 5; }
+.bento-board { grid-column: span 8; }
+.bento-rail { grid-column: span 4; display: flex; flex-direction: column; gap: var(--gap); align-self: start; }
+.bento-log { grid-column: span 12; }
+
+/* Today tile */
+
+.bento .stats-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head head'
+    'ring bars'
+    'counts counts';
+  align-items: center;
+  gap: 16px 24px;
+  padding: 20px;
+}
+
+.bento .stats-panel .tile-head {
+  grid-area: head;
+  margin-bottom: 0;
+}
+
+.bento .stats-ring-wrap {
+  grid-area: ring;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.bento .stats-bars {
+  grid-area: bars;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+
+.bento .stat-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bento .stats-ring {
+  width: 124px;
+  height: 124px;
+  filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.25));
+}
+
+.bento .stats-summary {
+  font-size: 13px;
+  max-width: none;
+  text-align: center;
+}
+
+.bento .stats-summary strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.bento .stats-counts {
+  grid-area: counts;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.bento .count-chip {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  border-radius: 12px;
+}
+
+.bento .count-chip strong {
+  font-size: 20px;
+  margin-left: 0;
+}
+
+/* Streak tile */
+
+.streak-tile {
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(240px 140px at 90% 0%, rgba(251, 191, 36, 0.12), transparent),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 46%),
+    var(--surface);
+}
+
+.streak-tile:not(.is-live) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 46%), var(--surface);
+}
+
+.streak-tile .tile-head {
+  margin-bottom: 6px;
+}
+
+.streak-tile-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.streak-tile-flame {
+  font-size: 28px;
+  align-self: center;
+}
+
+.streak-tile:not(.is-live) .streak-tile-flame {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.streak-tile-number {
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #fde68a, var(--amber));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.streak-tile:not(.is-live) .streak-tile-number {
+  background: none;
+  color: var(--muted);
+}
+
+.streak-tile-unit {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.streak-tile-message {
+  margin: 8px 0 auto;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.streak-dots {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.streak-dots li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.streak-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  border: 2px solid transparent;
+}
+
+.streak-dots .is-perfect .streak-dot {
+  background: var(--green);
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
+}
+
+.streak-dots .is-partial .streak-dot {
+  background: var(--amber);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+}
+
+.streak-dots .is-missed .streak-dot {
+  background: rgba(248, 113, 113, 0.35);
+}
+
+.streak-dots .is-today .streak-dot {
+  border-color: var(--accent);
+}
+
+.streak-dot-letter {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* People tile (the buddy switcher) */
+
+.bento-people {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.bento-people .buddy-card {
+  flex: 1;
+  gap: 9px;
+  padding: 13px 16px;
+  border-radius: var(--radius-tile);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 46%), var(--surface);
+  box-shadow: var(--shadow-tile);
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+.bento-people .buddy-card:hover {
+  transform: translateY(-1px);
+}
+
+.bento-people .buddy-card.active {
+  border-color: rgba(124, 154, 255, 0.6);
+  background: linear-gradient(180deg, rgba(124, 154, 255, 0.16), rgba(124, 154, 255, 0.04)), var(--surface);
+}
+
+.buddy-strip {
+  margin-bottom: var(--gap);
+}
+
+/* Board */
+
+.bento-board .board {
+  gap: 14px;
+  height: 100%;
+}
+
+.bento-board .column {
+  min-height: 460px;
+  border-radius: var(--radius-tile);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 40%), var(--surface);
+  box-shadow: var(--shadow-tile);
+}
+
+.bento-board .column.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* Rail */
+
+.bento-rail > * {
+  margin: 0;
+}
+
+.bento-rail .upcoming-grid {
+  grid-template-columns: 1fr;
+}
+
+.bento-rail .upcoming-header {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.bento-rail .upcoming-subtitle {
+  display: none;
+}
+
+.catchup-summary-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-left: 3px solid var(--amber);
+}
+
+.catchup-summary-text {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.bento-rail .catchup {
+  margin: 0;
+}
+
+.bento-rail .catchup-list li {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.bento-rail .catchup-task {
+  flex-basis: 100%;
+}
+
+.bento-rail .past-progress {
+  flex-basis: 100%;
+  justify-content: space-between;
+}
+
+.bento-rail .past-progress input[type='range'] {
+  max-width: none;
+}
+
+.bento-log {
+  margin-top: 0;
+}
+
+/* ----- Insights bento ----- */
+
+.insight-top {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: var(--gap);
+}
+
+.insight-top .insight-tiles {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.insight-top .insight-tile {
+  padding: 11px 18px;
+  gap: 2px;
+}
+
+.insight-top .tile-value {
+  font-size: 24px;
+}
+
+.insight-top .streak-hero {
+  height: 100%;
+}
+
+.insight-section-body {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.insight-section-body > * {
+  grid-column: span 12;
+  min-width: 0;
+}
+
+.insight-section-body > .span-4 { grid-column: span 4; }
+.insight-section-body > .span-5 { grid-column: span 5; }
+.insight-section-body > .span-6 { grid-column: span 6; }
+.insight-section-body > .span-7 { grid-column: span 7; }
+.insight-section-body > .span-12 { grid-column: span 12; }
+
+.insight-section-body > div > .chart-card {
+  height: 100%;
+  margin: 0;
+}
+
+.insights {
+  gap: 24px;
+}
+
+/* ----- Responsive ----- */
+
+@media (max-width: 1100px) {
+  .bento-today { grid-column: span 7; }
+  .bento-streak { grid-column: span 5; }
+  .bento-people { grid-column: span 12; flex-direction: row; }
+  .bento-people .buddy-card { flex: 1; }
+  .bento-board,
+  .bento-rail { grid-column: span 12; }
+  .bento-rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+  .bento-board .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bento-board .column { min-height: 320px; }
+  .insight-top { grid-template-columns: 1fr; }
+  .insight-top .insight-tiles { grid-template-columns: repeat(3, 1fr); }
+  .insight-section-body > .span-4,
+  .insight-section-body > .span-5,
+  .insight-section-body > .span-6,
+  .insight-section-body > .span-7 { grid-column: span 12; }
+}
+
+@media (max-width: 700px) {
+  .bento-today,
+  .bento-streak,
+  .bento.is-solo .bento-today,
+  .bento.is-solo .bento-streak { grid-column: span 12; }
+  .bento-people { flex-direction: column; }
+  .bento-board .board { grid-template-columns: 1fr; }
+  .bento-board .column { min-height: 0; }
+  .insight-top .insight-tiles { grid-template-columns: 1fr; }
+}
+
+/* Phones: tabs become a bottom navigation bar. */
+@media (max-width: 640px) {
+  .app {
+    padding: 0 14px 110px;
+  }
+
+  .tabs {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    padding: 6px;
+    gap: 6px;
+    border-radius: 20px;
+    background: rgba(17, 21, 28, 0.88);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 11px 6px;
+    text-align: center;
+  }
+
+  /* A sticky header would eat too much of a phone screen. */
+  .app-header {
+    position: static;
+    padding: 18px 0 12px;
+  }
+
+  .app-header::before {
+    display: none;
+  }
+
+  .insights-toolbar {
+    top: 8px;
+  }
+
+  .celebration-toast {
+    bottom: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento > * {
+    animation: none;
+  }
+}
